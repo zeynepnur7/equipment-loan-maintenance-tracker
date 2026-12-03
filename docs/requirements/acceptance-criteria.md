@@ -19,7 +19,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **Then:** The system rejects the operation and displays an appropriate error message.
 
 ### AC-EQ-03: Reject Duplicate Serial Number
-**Related Requirements:** SR-EQ-06, BR-11
+**Related Requirements:** SR-EQ-06, SR-EQ-24, BR-11
 
 - **Given:** An equipment record already has a particular Serial Number.
 - **When:** A Laboratory Manager attempts to register another equipment item using the same Serial Number.
@@ -111,7 +111,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **Then:** The system rejects the operation and keeps the equipment status unchanged.
 
 ### AC-EQ-15: Prevent Permanent Deletion with Maintenance History
-**Related Requirements:** BR-13
+**Related Requirements:** SR-EQ-25, BR-13
 
 - **Given:** An equipment item has maintenance history.
 - **When:** A user attempts to permanently delete the equipment record.
@@ -125,6 +125,16 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **Given:** A Borrower attempts to perform an operation restricted to authorized roles.
 - **When:** The Borrower attempts to add, update, retire, or directly change an equipment status.
 - **Then:** The system rejects the operation and displays an appropriate permission error.
+
+### AC-EQ-17: Reject Invalid Equipment Categories
+
+**Given** an equipment record is being created or updated,
+
+**When** the selected category is not in the predefined category list,
+
+**Then** the system must reject the operation and display an appropriate error message.
+
+**Related Requirements:** SR-EQ-26
 
 ## 7. Acceptance Criteria Summary
 

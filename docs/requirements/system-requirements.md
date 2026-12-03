@@ -10,7 +10,7 @@ This document defines the functional system requirements for the Equipment Manag
 | SR-EQ-02 | The system shall require a name, category, and location when creating an equipment record. |
 | SR-EQ-03 | The system shall automatically generate a unique Equipment ID for each new equipment record. |
 | SR-EQ-04 | The system shall assign the default status Available to newly created equipment records. |
-| SR-EQ-05 | The system shall reject the creation of an equipment record if its equipment ID already exists. |
+| SR-EQ-05 | The system shall ensure that each generated Equipment ID is unique and reject an equipment record if an ID collision occurs. |
 | SR-EQ-06 | The system shall reject equipment records with missing or invalid required fields. |
 
 ## 2. Equipment Viewing and Searching
@@ -56,6 +56,7 @@ This document defines the functional system requirements for the Equipment Manag
 |---|---|
 | SR-EQ-24 | The system shall reject the creation or update of an equipment record if its Serial Number duplicates the Serial Number of another equipment record, when a Serial Number is provided. |
 | SR-EQ-25 | The system shall prevent the permanent deletion of equipment records that have maintenance history. |
+| SR-EQ-26 | The system shall reject the creation or update of an equipment record if its category is not one of the predefined category values. |
 
 ## 7. General Rules
 
