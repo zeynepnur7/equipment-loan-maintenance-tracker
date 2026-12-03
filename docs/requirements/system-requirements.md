@@ -50,7 +50,14 @@ This document defines the functional system requirements for the Equipment Manag
 | SR-EQ-22 | The system shall display an appropriate error message when an equipment operation fails due to invalid input or insufficient permissions. |
 | SR-EQ-23 | The system shall ensure that equipment status values are limited to Available, Loaned, Maintenance, and Retired. |
 
-## 6. General Rules
+## 6. Additional Business Rule Enforcement
+
+| ID | System Requirement |
+|---|---|
+| SR-EQ-24 | The system shall reject the creation or update of an equipment record if its Serial Number duplicates the Serial Number of another equipment record, when a Serial Number is provided. |
+| SR-EQ-25 | The system shall prevent the permanent deletion of equipment records that have maintenance history. |
+
+## 7. General Rules
 
 - All system requirements must be testable and traceable to relevant user requirements or business rules.
 - Equipment status and loan status must be managed separately.
