@@ -28,7 +28,25 @@ Each equipment item must have one of the following statuses:
 | Maintenance | Equipment is undergoing maintenance |
 | Retired | Equipment is no longer available for use |
 
-## 3. Example Equipment Record
+## 3. Equipment Categories
+
+Equipment items must be assigned to a predefined category.
+
+The initial category list is:
+
+| Category | Description |
+|---|---|
+| Electronics | Electronic devices and components |
+| Computing | Computers and computer peripherals |
+| Laboratory Equipment | General laboratory tools and equipment |
+| Measurement Instruments | Devices used for measurement and testing |
+| Other | Equipment that does not fit into the defined categories |
+
+- Each equipment item must belong to one category.
+- The selected category must be from the predefined category list.
+- Authorized Laboratory Managers can assign a category when registering or updating equipment.
+
+## 4. Example Equipment Record
 
 - Equipment ID: EQ-001
 - Name: Arduino Uno Kit
@@ -38,7 +56,7 @@ Each equipment item must have one of the following statuses:
 - Location: Laboratory 2
 - Serial Number: ARD-2026-001
 
-## 4. Notes
+## 5. Notes
 
 - Each equipment item must have a unique identifier.
 - Equipment status must always contain one of the defined status values.
