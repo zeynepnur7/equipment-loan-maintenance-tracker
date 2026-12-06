@@ -37,10 +37,12 @@ This document defines the functional system requirements for the Equipment Manag
 
 | ID | System Requirement |
 |---|---|
-| SR-EQ-17 | The system shall allow authorized Laboratory Managers to retire equipment that is no longer usable. |
-| SR-EQ-18 | The system shall prevent equipment from being retired while it has an active loan. |
+| SR-EQ-17 | The system shall allow only the Laboratory Manager to set equipment to Retired, and only when the equipment status is Available or Maintenance. |
+| SR-EQ-18 | The system shall reject retirement of equipment whose status is Loaned or that has an active loan. |
 | SR-EQ-19 | The system shall prevent retired equipment from being borrowed. |
-| SR-EQ-20 | The system shall reject status transitions that are not defined as valid in the equipment status transition rules. |
+| SR-EQ-20 | The system shall reject status transitions that are not defined as valid in the equipment status transition rules, including any transition out of Retired. |
+| SR-EQ-27 | When equipment is retired from Maintenance, the system shall close any open maintenance record with the outcome ClosedRetired. |
+| SR-EQ-28 | The system shall keep the record of retired equipment in the system and shall not delete it. |
 
 ## 5. Validation and Access Control
 
