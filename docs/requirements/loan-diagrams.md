@@ -76,7 +76,7 @@ stateDiagram-v2
 
     Available --> Loaned : Loan created (Borrower)
     Loaned --> Available : Good return confirmed (Manager)
-    Loaned --> Maintenance : Damaged return confirmed (Manager - D1)
+    Loaned --> Maintenance : Damaged return confirmed (Manager; system automatic, D1)
     Available --> Maintenance : Manual maintenance started (Technician)
     Maintenance --> Available : Ready for use confirmed (Technician - D2)
     Available --> Retired : Retired by Manager (D3)
@@ -93,7 +93,7 @@ stateDiagram-v2
 
 ## 3. Loan Lifecycle State Diagram
 
-**Related Requirements:** UR-02, UR-03, UR-05, SR-06 to SR-09, SR-13, SR-16, BR-10, BR-11, BR-14, BR-16, BR-17, ADR-02
+**Related Requirements:** UR-02, UR-03, UR-05, SR-03 to SR-09, SR-13, SR-16, BR-03, BR-04, BR-05, BR-10, BR-11, BR-14, BR-16, BR-17, BR-18, ADR-02
 
 ```mermaid
 stateDiagram-v2
