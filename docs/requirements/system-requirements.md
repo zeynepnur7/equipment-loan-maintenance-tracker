@@ -54,7 +54,7 @@ This document defines the functional system requirements for the Equipment Manag
 
 | ID | System Requirement |
 |---|---|
-| SR-EQ-21 | The system shall prevent unauthorized users from creating, updating, or retiring equipment records. |
+| SR-EQ-21 | The system shall reject with 403 any equipment operation not permitted by the authorization matrix: Borrowers and Maintenance Technicians cannot create, update or retire equipment records; Laboratory Managers cannot create or update maintenance records; a Maintenance Technician cannot change equipment status except through creating a manual maintenance record for Available equipment or confirming readiness (D2). |
 | SR-EQ-22 | The system shall display an appropriate error message when an equipment operation fails due to invalid input or insufficient permissions. |
 | SR-EQ-23 | The system shall ensure that equipment status values are limited to Available, Loaned, Maintenance, and Retired. |
 
