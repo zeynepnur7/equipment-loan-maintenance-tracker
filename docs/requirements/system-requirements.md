@@ -120,11 +120,11 @@ This section defines the functional system requirements for the Maintenance Mana
 
 | ID | System Requirement |
 |---|---|
-| SR-MT-01 | The system shall allow authorized Maintenance Technicians to manually create maintenance records for Available equipment requiring inspection or repair (D2). |
+| SR-MT-01 | The system shall allow authorized Maintenance Technicians to manually create maintenance records only for Available equipment requiring inspection or repair (D2). The system shall reject the creation of a new maintenance record if the equipment already has an Open or InProgress maintenance record. |
 | SR-MT-02 | The system shall automatically generate a unique Maintenance ID and associate each maintenance record with an existing equipment item. |
 | SR-MT-03 | The system shall assign Open status to newly created maintenance records and record their origin. |
 | SR-MT-04 | When a Laboratory Manager confirms a damaged equipment return, the system shall automatically create a maintenance record in accordance with SR-LN-10 (D1). |
-| SR-MT-05 | When a manual maintenance record is successfully created, the system shall change the associated equipment status to Maintenance. |
+| SR-MT-05 | The system shall create the manual maintenance record with Open status and change the associated equipment status from Available to Maintenance in a single atomic transaction, in accordance with SR-MT-22. |
 
 ## 2. Maintenance Record Viewing
 
@@ -149,7 +149,7 @@ This section defines the functional system requirements for the Maintenance Mana
 | ID | System Requirement |
 |---|---|
 | SR-MT-14 | The system shall allow authorized Laboratory Managers to retire unusable equipment in accordance with the equipment retirement rules (D3). |
-| SR-MT-15 | When equipment under maintenance is retired, the system shall transition its ongoing maintenance record to ClosedRetired. |
+| SR-MT-15 | When equipment in Maintenance status is retired, the system shall change the equipment status to Retired and transition its ongoing maintenance record from Open or InProgress to ClosedRetired in a single atomic transaction, in accordance with SR-MT-22 (D3). |
 | SR-MT-16 | The system shall preserve maintenance records and their association with equipment after maintenance completion or equipment retirement. |
 | SR-MT-17 | The system shall prevent equipment in Maintenance status from being borrowed, in accordance with SR-LN-03. |
 
