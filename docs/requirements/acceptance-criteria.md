@@ -96,17 +96,17 @@ This document defines testable acceptance criteria for the Equipment Management 
 
 ## 5. Equipment Retirement
 
-### AC-EQ-13: Retire Equipment Successfully
-**Related Requirements:** UR-EQ-08, SR-EQ-17
+### AC-EQ-13: Retire Available Equipment Successfully
+**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-28
 
-- **Given:** An equipment item is not associated with an active loan and the Laboratory Manager is authorized.
+- **Given:** An equipment item has Available status and the user is an authorized Laboratory Manager.
 - **When:** The Laboratory Manager retires the equipment.
 - **Then:** The system changes its status to Retired and preserves its record.
 
 ### AC-EQ-14: Prevent Retirement with Active Loan
 **Related Requirements:** SR-EQ-18, BR-12
 
-- **Given:** An equipment item has an active loan.
+- **Given:** An equipment item has Loaned status or an active loan.
 - **When:** A Laboratory Manager attempts to retire it.
 - **Then:** The system rejects the operation and keeps the equipment status unchanged.
 
@@ -116,6 +116,27 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **Given:** An equipment item has maintenance history.
 - **When:** A user attempts to permanently delete the equipment record.
 - **Then:** The system rejects the operation and preserves the equipment and maintenance records.
+
+### AC-EQ-18: Retire Unrepairable Equipment from Maintenance
+**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-27
+
+- **Given:** An equipment item has Maintenance status with an open maintenance record and the user is an authorized Laboratory Manager.
+- **When:** The Laboratory Manager retires the equipment.
+- **Then:** The system changes its status to Retired and closes the open maintenance record with the outcome ClosedRetired.
+
+### AC-EQ-19: Reject Retirement by Unauthorized Roles
+**Related Requirements:** SR-EQ-17, SR-EQ-21, BR-07
+
+- **Given:** An equipment item has Available or Maintenance status.
+- **When:** A Borrower or Maintenance Technician attempts to retire it.
+- **Then:** The system rejects the operation and keeps the equipment status unchanged.
+
+### AC-EQ-20: Reject Status Change of Retired Equipment
+**Related Requirements:** SR-EQ-20, SR-EQ-19
+
+- **Given:** An equipment item has Retired status.
+- **When:** Any user attempts to change its status or borrow it.
+- **Then:** The system rejects the operation and the status remains Retired.
 
 ## 6. Role-Based Access Control
 
