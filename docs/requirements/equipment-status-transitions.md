@@ -46,6 +46,6 @@ Newly registered equipment items must have the default status **Available**, pro
 - The system must validate each status transition before applying it.
 - Invalid transitions must be rejected.
 - Equipment status and loan status are managed separately.
-- Overdue is a loan status, not an equipment status.
+- Overdue is derived from loan due dates; it is not an equipment status.
 - Automatic transitions (D1 and D2) are performed in a single transaction. If any step fails, no change is applied.
 - When equipment is retired from Maintenance, the open maintenance record is closed with outcome ClosedRetired.
