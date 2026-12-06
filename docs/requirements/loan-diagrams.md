@@ -69,12 +69,12 @@ classDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Active : Borrower creates loan\n(Equipment Available, within limit)
+    [*] --> Active : Borrower creates loan<br/>(Equipment Available, within limit)
 
-    Active --> Active : Borrower renews once\n(not overdue; CHG-01: no Open waiting request)
+    Active --> Active : Borrower renews once<br/>(not overdue, CHG-01 no Open waiting request)
     Active --> ReturnRequested : Borrower requests return
-    Active --> Returned : Manager confirms return directly\n(Good -> Available | Damaged -> Maintenance + Open Record)
-    ReturnRequested --> Returned : Manager confirms return\n(Good -> Available | Damaged -> Maintenance + Open Record)
+    Active --> Returned : Manager confirms return directly<br/>(Good = Available / Damaged = Maintenance + Open Record)
+    ReturnRequested --> Returned : Manager confirms return<br/>(Good = Available / Damaged = Maintenance + Open Record)
 
     Returned --> [*]
 
