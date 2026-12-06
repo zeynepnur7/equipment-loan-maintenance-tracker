@@ -1,8 +1,12 @@
 # Use Case Diagram
 
-**Jira:** KAN-38 | **Related requirements:** UR-01 to UR-08 | **Authorization source:** Project Plan v2.0, section 4
+**Jira:** KAN-38 | **Authorization source:** Project Plan v2.0, section 4
 
 ## 1. Diagram
+
+![Use Case Diagram](use-case-diagram.png)
+
+Mermaid source (rendered on GitHub; the PNG above is an export of the same diagram):
 
 ```mermaid
 flowchart LR
@@ -13,18 +17,20 @@ flowchart LR
     subgraph SYS["Equipment Loan and Maintenance Tracker"]
         UC01(["UC-01 View equipment and availability"])
         UC02(["UC-02 Borrow equipment"])
-        UC03(["UC-03 Renew loan"])
-        UC04(["UC-04 Request return"])
-        UC05(["UC-05 Add waiting request"])
-        UC06(["UC-06 Create, view and update equipment"])
-        UC07(["UC-07 Retire equipment"])
-        UC08(["UC-08 Confirm return and condition"])
-        UC09(["UC-09 View overdue loans"])
-        UC10(["UC-10 View maintenance records"])
-        UC11(["UC-11 Create manual maintenance record"])
-        UC12(["UC-12 Update maintenance record"])
-        UC13(["UC-13 Confirm equipment ready for use"])
-        UC14(["Create maintenance record automatically"])
+        UC03(["UC-03 View own loans"])
+        UC04(["UC-04 View borrowing limit and due date"])
+        UC05(["UC-05 Renew loan"])
+        UC06(["UC-06 Request return"])
+        UC07(["UC-07 Add waiting request"])
+        UC08(["UC-08 Create, view and update equipment"])
+        UC09(["UC-09 Retire equipment"])
+        UC10(["UC-10 Confirm return and condition (D1)"])
+        UC11(["UC-11 View all active loans"])
+        UC12(["UC-12 View overdue loans"])
+        UC13(["UC-13 View equipment and maintenance records"])
+        UC14(["UC-14 Create manual maintenance record"])
+        UC15(["UC-15 Update maintenance record (incl. start maintenance)"])
+        UC16(["UC-16 Confirm equipment ready for use (D2)"])
     end
 
     B --- UC01
@@ -32,45 +38,51 @@ flowchart LR
     B --- UC03
     B --- UC04
     B --- UC05
+    B --- UC06
+    B --- UC07
 
     M --- UC01
-    M --- UC06
-    M --- UC07
     M --- UC08
     M --- UC09
     M --- UC10
+    M --- UC11
+    M --- UC12
+    M --- UC13
 
     T --- UC01
-    T --- UC10
-    T --- UC11
-    T --- UC12
     T --- UC13
-
-    UC14 -. "extend: Damaged return (D1)" .-> UC08
+    T --- UC14
+    T --- UC15
+    T --- UC16
 ```
 
 ## 2. Use Case Table
 
-| ID | Use Case | Actor | Requirement |
-|---|---|---|---|
-| UC-01 | View equipment and availability | Borrower, Manager, Technician | UR-01 |
-| UC-02 | Borrow equipment | Borrower | UR-02 |
-| UC-03 | Renew loan | Borrower | UR-03 |
-| UC-04 | Request return | Borrower | UR-05 (return workflow) |
-| UC-05 | Add waiting request | Borrower | UR-03 (waiting request rule) |
-| UC-06 | Create, view and update equipment | Manager | UR-04 |
-| UC-07 | Retire equipment (Available or Maintenance, D3) | Manager | UR-08 |
-| UC-08 | Confirm return and condition (Good or Damaged, D1) | Manager | UR-05 |
-| UC-09 | View overdue loans | Manager | UR-07 |
-| UC-10 | View maintenance records | Manager, Technician | UR-06 |
-| UC-11 | Create manual maintenance record (equipment Available) | Technician | UR-06 |
-| UC-12 | Update maintenance record | Technician | UR-06 |
-| UC-13 | Confirm equipment ready for use (D2) | Technician | UR-06 |
+| ID | Use Case | Actor | User Requirements | System Requirements |
+|---|---|---|---|---|
+| UC-01 | View equipment and availability | Borrower, Manager, Technician | UR-EQ-01, UR-EQ-02, UR-EQ-03, UR-EQ-05 | SR-EQ-07, SR-EQ-08, SR-EQ-12 |
+| UC-02 | Borrow equipment | Borrower | UR-LN-01, UR-LN-06 | SR-LN-01 to SR-LN-05 |
+| UC-03 | View own loans | Borrower | UR-LN-03 | SR-LN-06 |
+| UC-04 | View borrowing limit and due date | Borrower | UR-LN-02 | SR-LN-04, SR-LN-05 |
+| UC-05 | Renew loan | Borrower | Pending (no UR-LN yet; plan UR-03) | SR-LN-13 |
+| UC-06 | Request return | Borrower | Pending (no UR-LN yet) | SR-LN-08 |
+| UC-07 | Add waiting request | Borrower | Pending (no UR-LN yet) | SR-LN-12 |
+| UC-08 | Create, view and update equipment | Manager | UR-EQ-04, UR-EQ-05, UR-EQ-06 | SR-EQ-01 to SR-EQ-16 |
+| UC-09 | Retire equipment (from Available or Maintenance, D3) | Manager | UR-EQ-07, UR-EQ-08 | SR-EQ-17, SR-EQ-18, SR-EQ-27, SR-EQ-28 |
+| UC-10 | Confirm return and condition (Good or Damaged, D1) | Manager | UR-LN-05 | SR-LN-08 to SR-LN-11, SR-EQ-29 |
+| UC-11 | View all active loans | Manager | UR-LN-04 | SR-LN-07 |
+| UC-12 | View overdue loans | Manager | Pending (Maintenance and Overdue user requirements, KAN-19) | Pending (KAN-20) |
+| UC-13 | View equipment and maintenance records, including equipment assigned for maintenance and its details | Manager, Technician | UR-EQ-10, UR-EQ-11; maintenance user requirements pending (KAN-19) | SR-EQ-07, SR-EQ-08; maintenance system requirements pending (KAN-20) |
+| UC-14 | Create manual maintenance record (equipment Available) | Technician | UR-EQ-12 | SR-EQ-21; maintenance system requirements pending (KAN-20) |
+| UC-15 | Update maintenance record, including starting maintenance (Open to InProgress) | Technician | UR-EQ-12 | SR-EQ-21; maintenance system requirements pending (KAN-20) |
+| UC-16 | Confirm equipment ready for use (D2) | Technician | UR-EQ-12 | SR-EQ-30 |
 
 ## 3. Notes
 
 - The diagram shows which actor can start which use case. It does not replace the authorization matrix or the acceptance criteria.
-- The automatic creation of a maintenance record on a Damaged return is performed by the system as part of UC-08 (D1); the Manager does not create it manually.
-- Confirming equipment ready for use (UC-13) automatically completes the maintenance record and sets the equipment to Available (D2).
-- The equipment lifecycle is shown in the Equipment Lifecycle State Diagram in `docs/diagrams/loan-diagrams.md`.
-- Equipment-specific use cases are detailed by the requirements in `docs/requirements/` (UR-EQ, SR-EQ, AC-EQ).
+- UC-10 includes the D1 behavior: on a Damaged return the system automatically closes the loan, creates an Open maintenance record (origin Damaged Return) and sets the equipment to Maintenance in one atomic transaction. The Manager does not create the maintenance record manually, so it is not a separate use case.
+- UC-16 includes the D2 behavior: the system automatically completes the maintenance record and sets the equipment to Available in one atomic transaction.
+- Rows marked "Pending" will be updated when the Loan and Maintenance requirement documents define the corresponding IDs.
+- The equipment lifecycle is shown in the Equipment Lifecycle State Diagram in `docs/requirements/loan-diagrams.md`.
+- Equipment-specific details are defined in `docs/requirements/` (UR-EQ, SR-EQ, AC-EQ).
+- UC-15 includes starting maintenance: the Technician moves a maintenance record from Open to InProgress (recording the start date) and updates it until readiness is confirmed in UC-16. This changes the maintenance record status only; the equipment status changes only through D1, D2 or D3.
