@@ -58,3 +58,56 @@ This section defines the user requirements for the Loan & Return Management modu
 | UR-LN-04 | As a Laboratory Manager, I want to view all active loans so that I can monitor who currently holds laboratory equipment. |
 | UR-LN-05 | As a Laboratory Manager, I want to confirm equipment returns and record their condition so that equipment status is updated accurately. |
 | UR-LN-06 | As a Laboratory Manager, I want the system to enforce borrowing limits and prevent double-booking so that equipment is allocated fairly. |
+
+
+---
+
+# Maintenance Management – User Requirements
+
+This section defines the user requirements for the Maintenance Management module.
+
+## 1. Maintenance Technician Requirements
+
+| ID | User Requirement |
+|---|---|
+| UR-MT-01 | As a Maintenance Technician, I want to view equipment requiring maintenance and its associated maintenance records so that I can identify the work that needs to be performed. |
+| UR-MT-02 | As a Maintenance Technician, I want to create maintenance records for available equipment requiring inspection or repair so that maintenance needs can be documented. |
+| UR-MT-03 | As a Maintenance Technician, I want to start maintenance activities and update maintenance records so that the progress of maintenance work can be tracked. |
+| UR-MT-04 | As a Maintenance Technician, I want to record maintenance findings and activities so that the work performed is documented. |
+| UR-MT-05 | As a Maintenance Technician, I want to complete maintenance activities and confirm that equipment is ready for use so that it becomes available for borrowing again. |
+
+## 2. Laboratory Manager Requirements
+
+| ID | User Requirement |
+|---|---|
+| UR-MT-06 | As a Laboratory Manager, I want to view maintenance records and equipment maintenance history so that I can monitor previous and ongoing maintenance activities. |
+| UR-MT-07 | As a Laboratory Manager, I want to monitor equipment currently under maintenance so that I can manage laboratory equipment availability. |
+
+## 3. Notes
+
+- Damaged equipment returns trigger the creation of a maintenance record (D1).
+- Only Maintenance Technicians can create manual maintenance records and confirm equipment readiness (D2).
+- Equipment under maintenance cannot be borrowed.
+- Equipment retirement is restricted to authorized Laboratory Managers (D3).
+- Maintenance record statuses and equipment statuses are managed separately.
+
+---
+
+# Overdue Tracking – User Requirements
+
+This section defines the user requirements for the Overdue Tracking module.
+
+## 1. Laboratory Manager Requirements
+
+| ID | User Requirement |
+|---|---|
+| UR-OD-01 | As a Laboratory Manager, I want to view all currently overdue active loans so that I can identify equipment that has not been returned on time. |
+| UR-OD-02 | As a Laboratory Manager, I want to view the equipment, borrower, and due date details of overdue loans so that I can follow up on delayed returns. |
+
+## 2. Notes
+
+- A loan is overdue when its due date has passed and its return has not been confirmed.
+- Loans due today are not considered overdue.
+- Returned loans are excluded from the current overdue list.
+- Overdue is not an equipment status.
+- Historical overdue reporting, automatic notifications, and fines are outside the agreed MVP scope (D4).
