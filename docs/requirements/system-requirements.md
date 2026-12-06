@@ -117,3 +117,105 @@ This section defines the functional system requirements for the Loan & Return Ma
 | ID | System Requirement |
 |---|---|
 | SR-LN-14 | The system shall enforce the role authorization matrix on all loan, return, renewal, and waiting-request operations, returning clear error codes and messages while leaving existing records unchanged on rejection. |
+
+---
+
+# Maintenance Management – System Requirements
+
+This section defines the functional system requirements for the Maintenance Management module (aligned with Plan v2.0).
+
+## 1. Maintenance Record Creation
+
+| ID | System Requirement |
+|---|---|
+| SR-MT-01 | The system shall allow authorized Maintenance Technicians to manually create maintenance records only for Available equipment requiring inspection or repair (D2). The system shall reject the creation of a new maintenance record if the equipment already has an Open or InProgress maintenance record. |
+| SR-MT-02 | The system shall automatically generate a unique Maintenance ID and associate each maintenance record with an existing equipment item. |
+| SR-MT-03 | The system shall assign Open status to newly created maintenance records and record their origin. |
+| SR-MT-04 | When a Laboratory Manager confirms a damaged equipment return, the system shall automatically create a maintenance record in accordance with SR-LN-10 (D1). |
+| SR-MT-05 | The system shall create the manual maintenance record with Open status and change the associated equipment status from Available to Maintenance in a single atomic transaction, in accordance with SR-MT-22. |
+
+## 2. Maintenance Record Viewing
+
+| ID | System Requirement |
+|---|---|
+| SR-MT-06 | The system shall allow authorized Maintenance Technicians to view equipment requiring maintenance and its associated maintenance records. |
+| SR-MT-07 | The system shall allow Laboratory Managers to view maintenance records and equipment maintenance history. |
+| SR-MT-08 | The system shall allow Laboratory Managers to view equipment currently in Maintenance status. |
+
+## 3. Maintenance Record Updating and Completion
+
+| ID | System Requirement |
+|---|---|
+| SR-MT-09 | The system shall allow authorized Maintenance Technicians to start maintenance activities by transitioning a maintenance record from Open to InProgress. |
+| SR-MT-10 | The system shall allow authorized Maintenance Technicians to update maintenance descriptions, findings, and notes for ongoing maintenance records. |
+| SR-MT-11 | When an authorized Maintenance Technician confirms equipment readiness, the system shall atomically transition the maintenance record from InProgress to Completed and change the equipment status from Maintenance to Available (D2). |
+| SR-MT-12 | The system shall reject invalid maintenance record status transitions. |
+| SR-MT-13 | The system shall record the completion date and time when a maintenance record is completed. |
+
+## 4. Equipment Retirement and Maintenance History
+
+| ID | System Requirement |
+|---|---|
+| SR-MT-14 | The system shall allow authorized Laboratory Managers to retire unusable equipment in accordance with the equipment retirement rules (D3). |
+| SR-MT-15 | When equipment in Maintenance status is retired, the system shall change the equipment status to Retired and transition its ongoing maintenance record from Open or InProgress to ClosedRetired in a single atomic transaction, in accordance with SR-MT-22 (D3). |
+| SR-MT-16 | The system shall preserve maintenance records and their association with equipment after maintenance completion or equipment retirement. |
+| SR-MT-17 | The system shall prevent equipment in Maintenance status from being borrowed, in accordance with SR-LN-03. |
+
+## 5. Validation and Access Control
+
+| ID | System Requirement |
+|---|---|
+| SR-MT-18 | The system shall validate required maintenance record fields before saving a new or updated record. |
+| SR-MT-19 | The system shall prevent unauthorized users from creating, updating, or completing maintenance records. |
+| SR-MT-20 | The system shall return HTTP 403 for maintenance operations denied by the authorization matrix and leave existing records unchanged. |
+| SR-MT-21 | The system shall manage maintenance record statuses separately from equipment statuses. |
+| SR-MT-22 | If any step of an atomic maintenance transition fails, the system shall leave all affected records unchanged. |
+
+## 6. General Rules
+
+- Maintenance record statuses are Open, InProgress, Completed, and ClosedRetired.
+- Equipment status and maintenance record status are separate concepts.
+- Damaged return processing must comply with SR-LN-10.
+- Only authorized Maintenance Technicians can manually create maintenance records and confirm equipment readiness.
+- Equipment retirement is restricted to authorized Laboratory Managers.
+- Maintenance history must be preserved.
+
+---
+
+# Overdue Tracking – System Requirements
+
+This section defines the functional system requirements for the Overdue Tracking module (aligned with Plan v2.0).
+
+## 1. Overdue Identification
+
+| ID | System Requirement |
+|---|---|
+| SR-OD-01 | The system shall identify a loan as overdue when its due date is earlier than the current date and its return has not been confirmed. |
+| SR-OD-02 | The system shall exclude loans whose due date is equal to or later than the current date from the overdue list. |
+| SR-OD-03 | The system shall exclude Returned loans from the current overdue list. |
+| SR-OD-04 | The system shall include overdue loans in Return Requested status until their return is confirmed. |
+| SR-OD-05 | The system shall derive overdue information from the loan due date and return status without introducing a separate stored Overdue status. |
+
+## 2. Overdue Loan Viewing
+
+| ID | System Requirement |
+|---|---|
+| SR-OD-06 | The system shall allow authorized Laboratory Managers to view all currently overdue loans. |
+| SR-OD-07 | The system shall display the loan ID, equipment details, borrower details, due date, and loan status for each overdue loan. |
+| SR-OD-08 | The system shall remove a loan from the current overdue list once its return is confirmed. |
+
+## 3. Access Control and Scope
+
+| ID | System Requirement |
+|---|---|
+| SR-OD-09 | The system shall restrict access to the laboratory-wide overdue loan list to authorized Laboratory Managers. |
+| SR-OD-10 | The system shall return HTTP 403 when an unauthorized authenticated user attempts to access the laboratory-wide overdue loan list. |
+| SR-OD-11 | The system shall identify overdue loans without changing the associated equipment status. |
+
+## 4. General Rules
+
+- Overdue is derived information, not a separate equipment or stored loan status.
+- Loans due today are not considered overdue.
+- Return Requested loans may remain overdue until their return is confirmed.
+- Returned loans are excluded from the current overdue list.
+- Historical overdue reporting, automatic notifications, and fines are outside the agreed MVP scope (D4).
