@@ -11,7 +11,7 @@ This document defines the lifecycle statuses of equipment items and the valid tr
 | Maintenance | Equipment is undergoing maintenance and cannot be borrowed. |
 | Retired | Equipment is permanently withdrawn from use and cannot be borrowed. |
 
-## 2. Valid Status Transitions (EQ-08)
+## 2. Valid Status Transitions
 
 | ID | Current Status | New Status | Trigger / Condition | Performed By | Rules | Requirements |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,6 @@ This document defines the lifecycle statuses of equipment items and the valid tr
 | T-06 | Available | Retired | The Laboratory Manager retires the equipment (D3). | Laboratory Manager | BR-13 | SR-EQ-17 |
 | T-07 | Maintenance | Retired | The Laboratory Manager retires unrepairable equipment (D3). Any open maintenance record is closed with outcome ClosedRetired. | Laboratory Manager | BR-13 | SR-EQ-17, SR-EQ-27 |
 
-Related cards: EQ-07 (retire unrepairable equipment) is implemented by T-06 and T-07. EQ-08 is this table.
 
 ## 3. Invalid Status Transitions
 
@@ -39,12 +38,6 @@ Related cards: EQ-07 (retire unrepairable equipment) is implemented by T-06 and 
 ## 4. Default Equipment Status
 
 Newly registered equipment items must have the default status **Available**, provided that they are ready for use.
-
-## 4a. Automatic Status Transitions (D1, D2)
-| ID | System Requirement |
-|---|---|
-| SR-EQ-29 | When the Laboratory Manager confirms a Damaged return, the system shall automatically set the equipment status from Loaned to Maintenance in the same atomic transaction in which the loan is closed and an Open maintenance record (origin Damaged Return) is created. If any step fails, no change shall be applied. The Laboratory Manager shall not be required to create the maintenance record manually. |
-| SR-EQ-30 | When the Maintenance Technician confirms that equipment is ready for use, the system shall automatically complete the maintenance record and set the equipment status from Maintenance to Available in one atomic transaction. If either step fails, no change shall be applied. The Technician shall not change the equipment status as an independent manual operation. |
 
 
 ## 5. Status Management Rules
