@@ -55,7 +55,18 @@ Proposed list (not approved):
 - Location: Laboratory 2
 - Serial Number: ARD-2026-001
 
-## 5. Notes
+## 5. Equipment Relationships
+
+| Related Entity | Relationship | Rule |
+|---|---|---|
+| Loan | One equipment item can have many loans over time, but at most one Active loan at any time. | BR-04 |
+| Maintenance Record | One equipment item can have many maintenance records over time. A Damaged return creates an Open record automatically (D1); a manual record can be created for Available equipment. | BR-11, BR-07 |
+
+- Equipment status Loaned indicates that an active loan exists.
+- Equipment status Maintenance indicates that an open maintenance record exists.
+- Equipment records with loan or maintenance history are not permanently deleted (BR-EQ-03).
+
+## 6. Notes
 
 - Each equipment item must have a unique identifier.
 - Equipment status must always contain one of the defined status values.
