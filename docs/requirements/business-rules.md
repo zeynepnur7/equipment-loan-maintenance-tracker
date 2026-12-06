@@ -84,10 +84,10 @@ This section defines the business rules governing maintenance operations, equipm
 
 | ID | Business Rule |
 |---|---|
-| BR-24 | Only authorized Maintenance Technicians can manually create maintenance records for equipment with Available status (D2). |
+| BR-24 | Only authorized Maintenance Technicians can manually create maintenance records for equipment with Available status (D2). A new maintenance record must not be created if the equipment already has an Open or InProgress maintenance record. |
 | BR-25 | Every maintenance record must have a unique Maintenance ID and must be associated with an existing equipment item. |
 | BR-26 | Newly created maintenance records must have Open status and a recorded maintenance origin. |
-| BR-27 | Successful manual maintenance record creation must change the associated equipment status from Available to Maintenance. |
+| BR-27 | Manual maintenance record creation with Open status and the associated equipment status change from Available to Maintenance must occur in a single atomic transaction, in accordance with BR-34. |
 
 ## 2. Maintenance Status and Workflow Rules
 
@@ -106,7 +106,7 @@ This section defines the business rules governing maintenance operations, equipm
 | ID | Business Rule |
 |---|---|
 | BR-35 | Only authorized Laboratory Managers can retire unusable equipment (D3). |
-| BR-36 | When equipment under maintenance is retired, its ongoing maintenance record must transition to ClosedRetired. |
+| BR-36 | When equipment in Maintenance status is retired, the equipment status must change to Retired and its ongoing maintenance record must transition from Open or InProgress to ClosedRetired in a single atomic transaction, in accordance with BR-34 (D3). |
 | BR-37 | Maintenance records and their association with equipment must be preserved after maintenance completion or equipment retirement. |
 
 ## 4. Role-Based Permissions
@@ -115,13 +115,13 @@ This section defines the business rules governing maintenance operations, equipm
 |---|---|---|
 | BR-38 | Maintenance Technician | Can view equipment requiring maintenance, manually create maintenance records, update ongoing maintenance records, and confirm equipment readiness. Cannot retire equipment. |
 | BR-39 | Laboratory Manager | Can view maintenance records, monitor equipment under maintenance, view maintenance history, and retire unusable equipment within authorized permissions. |
-| BR-40 | Borrower | Cannot create, update, complete, or directly change maintenance record statuses. |
+| BR-40 | Borrower | Cannot view internal maintenance records or notes, create, update, complete, or directly change maintenance record statuses. Can only view the equipment status. |
 
 ## 5. Relationship with Existing Business Rules
 
 - BR-02: Equipment under maintenance cannot be borrowed.
 - BR-07: Only authorized roles can change equipment and maintenance statuses.
-- BR-13: Equipment with maintenance history cannot be permanently deleted.
+- BR-EQ-03: Equipment with maintenance history cannot be permanently deleted.
 - BR-19: Confirming a damaged return automatically creates a maintenance record and changes the equipment status to Maintenance (D1).
 
 ---
