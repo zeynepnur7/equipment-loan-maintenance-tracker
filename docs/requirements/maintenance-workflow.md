@@ -1,3 +1,4 @@
+
 # Maintenance Status Values and Workflow
 
 This document defines the maintenance record lifecycle, authorized roles, and valid status transitions according to the revised project plan (v2.0).
@@ -22,6 +23,8 @@ This document defines the maintenance record lifecycle, authorized roles, and va
 
 Completed and ClosedRetired are terminal statuses. Any transition not listed above must be rejected.
 
+A direct transition from Open to Completed is not permitted. Maintenance must first enter InProgress to ensure that startDate is recorded.
+
 ## 3. Maintenance Record Creation
 
 ### 3.1 Automatic Creation (D1)
@@ -38,12 +41,16 @@ These operations must be performed in one atomic transaction. If any operation f
 
 ### 3.2 Manual Creation
 
-An authorized Maintenance Technician can manually create a maintenance record.
+An authorized Maintenance Technician can manually create a maintenance record only for equipment with Available status.
 
 - The initial maintenance status must be Open.
 - The maintenance origin must be Manual.
 - The maintenance record must reference an existing equipment item.
-- The equipment must be unavailable for borrowing while under maintenance.
+- The relatedLoanId must be null.
+- The equipment status changes from Available to Maintenance.
+- Manual creation must be rejected for equipment with Loaned, Maintenance, or Retired status.
+
+Maintenance record creation and the equipment status update must be performed in one atomic transaction. If any operation fails, all changes must be rolled back.
 
 ## 4. Maintenance Execution
 
@@ -58,7 +65,7 @@ When maintenance begins:
 
 When the Maintenance Technician confirms that the equipment is ready for use:
 
-1. The maintenance status changes to Completed.
+1. The maintenance status changes from InProgress to Completed.
 2. The completionDate is recorded.
 3. The equipment status changes to Available.
 
@@ -71,8 +78,13 @@ If equipment cannot be repaired:
 - An authorized Laboratory Manager can retire the equipment.
 - The equipment status changes from Maintenance to Retired.
 - The associated Open or InProgress maintenance record changes to ClosedRetired.
+- The completionDate is recorded as the date and time of maintenance record closure.
+- If the record transitions directly from Open to ClosedRetired, startDate remains null.
+- If the record transitions from InProgress to ClosedRetired, the existing startDate must be preserved.
 - Maintenance history must be preserved.
 - Retired equipment cannot be borrowed.
+
+The equipment retirement and maintenance record closure must be performed in one atomic transaction. If any operation fails, all changes must be rolled back.
 
 ## 7. Maintenance Status Diagram
 
@@ -91,18 +103,21 @@ stateDiagram-v2
 
 | Role | Maintenance Permissions |
 |---|---|
-| Borrower | Cannot create or update maintenance records. |
+| Borrower | Cannot create, update, or view internal maintenance records and notes. Can only view the equipment's Maintenance status. |
 | Maintenance Technician | Can manually create maintenance records, start maintenance, update maintenance information, and confirm equipment readiness. |
-| Laboratory Manager | Can confirm damaged returns and retire unrepairable equipment, triggering the corresponding automatic maintenance operations. |
+| Laboratory Manager | Can confirm damaged returns and retire unrepairable equipment, triggering the corresponding automatic maintenance operations. Can view maintenance records and maintenance history. |
 | System | Automatically creates or closes maintenance records and updates related equipment and loan statuses when authorized operations are performed. |
 
 ## 9. General Rules
 
 - Maintenance status and equipment status must be managed separately.
 - Equipment under maintenance cannot be borrowed.
+- Each equipment item can have at most one ongoing maintenance record (Open or InProgress) at any given time.
+- The system must enforce this restriction even under simultaneous maintenance creation requests.
 - Unauthorized operations and invalid status transitions must be rejected.
 - Rejected operations must not modify existing records.
 - Maintenance history must be preserved.
+- The completionDate must remain null until the maintenance record reaches Completed or ClosedRetired.
 - The updatedAt attribute must reflect the latest maintenance record update.
 
 ## 10. Related Requirements
@@ -118,10 +133,10 @@ stateDiagram-v2
 - BR-13: Maintenance history preservation
 - BR-19: Atomic damaged return operation
 
-## 11. Review Notes
+## 11. Review Decisions
 
-The following details require team confirmation:
+The following decisions were confirmed during the pull request review:
 
-- Whether manual maintenance creation is restricted to Available equipment.
-- Whether only one Open or InProgress maintenance record is permitted per equipment item.
-- Whether direct transition from Open to Completed should be permitted.
+- Manual maintenance creation is restricted to Available equipment.
+- Only one Open or InProgress maintenance record is permitted per equipment item at any given time.
+- A direct transition from Open to Completed is not permitted. Maintenance must first enter InProgress.
