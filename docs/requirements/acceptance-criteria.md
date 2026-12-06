@@ -154,8 +154,37 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **When:** The selected category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02).
 - **Then:** The system rejects the operation and displays an appropriate error message.
 
+## 7. Automatic Status Transitions (D1, D2)
 
-## 7. Acceptance Criteria Summary
+### AC-EQ-21: Damaged Return Sets Equipment to Maintenance
+**Related Requirements:** SR-EQ-29, BR-11, BR-08
+
+- **Given:** An equipment item has Loaned status with an active loan.
+- **When:** The Laboratory Manager confirms the return with condition Damaged.
+- **Then:** The system, in one atomic transaction, closes the loan, creates an Open maintenance record with origin Damaged Return and sets the equipment status to Maintenance. The Laboratory Manager does not create the maintenance record manually.
+
+### AC-EQ-22: Damaged Return Is Atomic
+**Related Requirements:** SR-EQ-29, BR-08
+
+- **Given:** A Damaged return is being confirmed.
+- **When:** Any step (closing the loan, creating the maintenance record or changing the equipment status) fails.
+- **Then:** The system applies none of the changes, and the loan, maintenance records and equipment status remain unchanged.
+
+### AC-EQ-23: Ready-for-Use Confirmation Sets Equipment to Available
+**Related Requirements:** SR-EQ-30, BR-12, BR-08
+
+- **Given:** An equipment item has Maintenance status with an open maintenance record.
+- **When:** The Maintenance Technician confirms the equipment is ready for use.
+- **Then:** The system, in one atomic transaction, completes the maintenance record and sets the equipment status to Available.
+
+### AC-EQ-24: Reject Manual Available Change by Technician
+**Related Requirements:** SR-EQ-30, SR-EQ-21, BR-07, BR-EQ-07
+
+- **Given:** An equipment item has Maintenance status.
+- **When:** A Maintenance Technician attempts to set it to Available as an independent manual status edit, without the ready-for-use confirmation.
+- **Then:** The system rejects the operation and the status remains Maintenance.
+
+## 8. Acceptance Criteria Summary
 
 | Category | Acceptance Criteria |
 |---|---|
@@ -163,10 +192,16 @@ This document defines testable acceptance criteria for the Equipment Management 
 | Viewing and Searching | AC-EQ-05 to AC-EQ-08 |
 | Updating | AC-EQ-09 to AC-EQ-10 |
 | Status Management | AC-EQ-11 to AC-EQ-12 |
-| Retirement | AC-EQ-13 to AC-EQ-15 |
+| Retirement | AC-EQ-13 to AC-EQ-15, AC-EQ-18 to AC-EQ-20 |
 | Access Control | AC-EQ-16 |
+| Category Validation | AC-EQ-17 |
+| Automatic Status Transitions | AC-EQ-21 to AC-EQ-24 |
 
 All acceptance criteria must produce a verifiable pass or fail result during testing.
+
+
+
+
 
 ---
 
