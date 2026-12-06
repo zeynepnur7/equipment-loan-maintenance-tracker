@@ -9,14 +9,14 @@ This document defines testable acceptance criteria for the Equipment Management 
 
 - **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
-- **Then:** The system generates a unique Equipment ID, creates the equipment record and assigns it the Available status.
+- **Then:** The system creates the equipment record with a unique Equipment ID and assigns it the Available status. (ID generation method: pending team decision OD-EQ-01.)
 
-### AC-EQ-02: Reject Equipment ID Collision
+### AC-EQ-02: Reject Duplicate Equipment ID
 **Related Requirements:** SR-EQ-03, SR-EQ-05, BR-EQ-01
 
-- **Given:** The system generates an Equipment ID that already exists in another equipment record.
-- **When:** The system attempts to save the new equipment record.
-- **Then:** The system rejects the save, no duplicate record is created, and an appropriate error is reported.
+- **Given:** An equipment record with a particular Equipment ID already exists.
+- **When:** A record with the same Equipment ID is submitted for creation.
+- **Then:** The system rejects the operation, creates no duplicate record and reports an appropriate error.
 
 ### AC-EQ-03: Reject Duplicate Serial Number
 **Related Requirements:** SR-EQ-06, SR-EQ-24, BR-EQ-02
@@ -150,12 +150,9 @@ This document defines testable acceptance criteria for the Equipment Management 
 ### AC-EQ-17: Reject Invalid Equipment Categories
 **Related Requirements:** SR-EQ-26, BR-EQ-04
 
-**Given** an equipment record is being created or updated,
-
-**When** the selected category is not in the predefined category list,
-
-**Then** the system must reject the operation and display an appropriate error message.
-
+- **Given:** An equipment record is being created or updated.
+- **When:** The selected category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02).
+- **Then:** The system rejects the operation and displays an appropriate error message.
 
 
 ## 7. Acceptance Criteria Summary
