@@ -1,4 +1,5 @@
 # SRS Requirements Register
+
 **Project:** Equipment Loan and Maintenance Tracker  
 **Document:** SRS Requirements Register  
 **Version:** 0.1  
@@ -8,24 +9,26 @@
 
 ## 1. Purpose
 
-This register documents the system, non-functional and organizational development requirements assigned to Member 4. It records each requirement's source, rationale, priority, dependencies, status, version and verification method.
+This register documents the system, non-functional and organizational development requirements assigned to Fatma Alsaghir – Integration and Quality Lead.
 
-Requirements remain in Draft status until reviewed and validated by the team and relevant stakeholder.
+It records each requirement's statement, classification, source, rationale, priority, dependencies, status, version and verification method. It also documents assumptions, exceptions, boundary conditions and expected error outcomes.
 
-## 2. System requirements
+The requirements are based on Project Plan v2.0 DRAFT. They remain in Draft status until reviewed and validated by the team and relevant stakeholder.
 
-### SR-17 — Authorization matrix enforcement
+## 2. System Requirements
+
+### SR-17 — Authorization Matrix Enforcement
 
 | Field | Description |
 |---|---|
 | Requirement ID | SR-17 |
 | Statement | The system shall enforce the authorization matrix defined in §4 on every operation and return a clear error code and message when an operation is rejected. |
 | Classification | System / Functional (S/F) |
-| Source | BR-07; Project Plan §4 |
-| Rationale | To ensure that Borrowers, Managers and Technicians can perform only the operations permitted by their roles. |
+| Source | BR-07; Project Plan §4 and §6.2 |
+| Rationale | To ensure that Borrowers, Managers and Technicians can perform only the operations permitted by their assigned roles. |
 | Priority | To be confirmed; not specified in the baseline table. |
-| Dependencies | Authentication and user-role identification; implementation of the relevant module operations; authorization matrix. |
-| Status | Draft – Not yet validated |
+| Dependencies | Authentication, user-role identification, authorization matrix and implementation of the relevant module operations. |
+| Status | Draft – Not yet validated. |
 | Version | 0.1 |
 | Verification method | Automated authorization matrix test suite (QA-07); verify HTTP 403 and no data changes for denied operations. |
 
@@ -34,31 +37,31 @@ Requirements remain in Draft status until reviewed and validated by the team and
 - Authorization is checked for every protected operation, not only through the user interface.
 
 **Exceptions**
-- An operation explicitly permitted to a role is not rejected by authorization checks.
-- A denied operation must not modify existing data.
+- An operation permitted to a role must not be rejected by authorization checks.
+- A denied operation must not modify existing data, in accordance with BR-08.
 
 **Boundary conditions**
-- Test every denied role-operation combination in §4.
-- Test both permitted and denied operations for all three roles.
+- Test every denied role-operation combination in the authorization matrix in §4.
+- Test permitted and denied operations for all three roles.
 - Include operations involving equipment, loans, returns and maintenance.
 
 **Expected error outcome**
-- HTTP 403 for an authenticated user attempting an operation denied by the matrix.
-- A clear error code and message.
-- No data changes after rejection.
+- An authenticated user attempting an operation denied by the matrix receives HTTP 403.
+- The response includes a clear error code and message.
+- No data changes occur after rejection.
 
-### SR-18 — Authentication of seeded users and consistent error responses
+### SR-18 — Authentication of Seeded Users and Consistent Error Responses
 
 | Field | Description |
 |---|---|
 | Requirement ID | SR-18 |
 | Statement | The system shall authenticate seeded users, store only password hashes, and return consistent error responses for validation, authorization and conflict errors. |
 | Classification | System / Non-functional (S/NF), as classified in the plan. |
-| Source | Professor's Guide |
+| Source | Professor's Guide; Project Plan §6.2 |
 | Rationale | To provide secure user authentication, avoid storing plain-text passwords and make application errors consistent and understandable. |
 | Priority | To be confirmed; not specified in the baseline table. |
 | Dependencies | User model, seeded user accounts, password-hashing mechanism, authentication mechanism and common error-handling approach. |
-| Status | Draft – Not yet validated |
+| Status | Draft – Not yet validated. |
 | Version | 0.1 |
 | Verification method | Integration tests for seeded-user authentication, password-storage checks and consistent validation, authorization and conflict error responses. |
 
@@ -79,13 +82,15 @@ Requirements remain in Draft status until reviewed and validated by the team and
 - Conflict error.
 
 **Expected error outcome**
-- Authentication failure must be handled without granting access.
+- Authentication failure must not grant access.
 - Validation, authorization and conflict errors must follow a consistent response structure.
 - Exact error codes and response fields must be agreed during implementation; they are not specified in the baseline requirement.
 
-## 3. Non-functional requirements
+## 3. Non-Functional Requirements
 
-### NFR-01 — Loan-creation responsiveness
+The following thresholds and test conditions are taken from Project Plan §6.3. The plan labels these thresholds as proposed, so they remain subject to review and approval.
+
+### NFR-01 — Loan-Creation Responsiveness
 
 | Field | Description |
 |---|---|
@@ -95,10 +100,10 @@ Requirements remain in Draft status until reviewed and validated by the team and
 | Source | Project Plan §6.3 |
 | Rationale | To ensure that loan creation remains responsive under the defined workload. |
 | Priority | To be confirmed. |
-| Dependencies | Loan-creation API, database, test environment and load-testing script. |
+| Dependencies | Loan-creation API, database, CI/Docker test environment and load-testing script. |
 | Status | Draft – Proposed threshold; not yet validated. |
 | Version | 0.1 |
-| Verification method | Performance/load test; record the 95th-percentile API response time. |
+| Verification method | Performance/load testing; record the 95th-percentile API response time. |
 
 **Measure and threshold**
 - Measure: 95th-percentile API response time.
@@ -111,15 +116,24 @@ Requirements remain in Draft status until reviewed and validated by the team and
 - CI/Docker test environment.
 - Load script executed three times.
 
-**Assumptions and boundaries**
-- Use the specified test data and environment.
-- Record all three runs.
-- Report the measured result and any limitations.
+**Assumptions**
+- The specified test data and environment are used.
+- All three test runs are recorded.
 
-**Expected outcome**
-- The 95th-percentile response time must not exceed 500 ms.
+**Exceptions**
+- A result exceeding 500 ms does not meet the proposed threshold.
+- Any test-environment limitation must be documented with the result.
 
-### NFR-02 — Concurrency integrity
+**Boundary conditions**
+- Use the specified workload of 1,000 equipment records, 200 loans and 20 concurrent users.
+- Execute the load script three times.
+- Record the 95th-percentile result for the test runs.
+
+**Expected error outcome**
+- A performance test result exceeding 500 ms fails the proposed threshold.
+- The measured result and any limitations are recorded.
+
+### NFR-02 — Concurrency Integrity
 
 | Field | Description |
 |---|---|
@@ -132,7 +146,7 @@ Requirements remain in Draft status until reviewed and validated by the team and
 | Dependencies | Loan-creation operation, database-level concurrency protection and integration-test environment. |
 | Status | Draft – Proposed threshold; not yet validated. |
 | Version | 0.1 |
-| Verification method | Concurrent integration test; inspect the resulting active-loan records. |
+| Verification method | Concurrent integration testing; inspect the resulting active-loan records. |
 
 **Measure and threshold**
 - Measure: Number of active loans for one equipment item after simultaneous requests.
@@ -142,14 +156,23 @@ Requirements remain in Draft status until reviewed and validated by the team and
 - 20 simultaneous loan requests for one Available equipment item.
 - Repeat the test 10 times.
 
-**Assumptions and boundaries**
+**Assumptions**
 - The equipment item starts in Available status.
 - All requests target the same equipment item.
 - The test checks both successful responses and database records.
 
-**Expected outcome**
+**Exceptions**
+- Competing requests must not create additional active loans.
+- A rejected competing request must not leave an extra loan record.
+
+**Boundary conditions**
+- Submit 20 simultaneous requests for the same Available item.
+- Repeat the scenario 10 times.
+- Inspect the number of successful requests and active-loan records after each run.
+
+**Expected error outcome**
 - Exactly one request succeeds.
-- All competing requests are rejected appropriately.
+- Competing requests are rejected appropriately.
 - No duplicate active loans are created.
 
 ### NFR-03 — Usability
@@ -160,12 +183,12 @@ Requirements remain in Draft status until reviewed and validated by the team and
 | Statement | At least 80% of usability tasks shall be completed without help within three minutes. |
 | Classification | System / Non-functional (S/NF) |
 | Source | Project Plan §6.3 |
-| Rationale | To evaluate whether users can complete the main system workflows independently and within a reasonable time. |
+| Rationale | To evaluate whether users can complete the main system workflows independently and within the specified time. |
 | Priority | To be confirmed. |
 | Dependencies | Working application interface, five defined usability tasks and non-team participants. |
 | Status | Draft – Proposed threshold; participants still to be identified. |
 | Version | 0.1 |
-| Verification method | Usability test with recorded task-completion rates and completion times. |
+| Verification method | Usability testing with recorded task-completion rates and completion times. |
 
 **Measure and threshold**
 - Measure: Percentage of tasks completed without help.
@@ -179,17 +202,26 @@ Requirements remain in Draft status until reviewed and validated by the team and
   3. Confirm a return.
   4. Start and complete maintenance.
   5. View overdue loans.
-- Participant identities/availability: TBD.
+- Participant identities and availability: TBD.
 
-**Assumptions and boundaries**
-- Participants should not receive help while completing the tasks.
-- Record task completion and time.
-- Do not count assistance as independent task completion.
+**Assumptions**
+- Participants attempt the tasks without assistance.
+- Task completion and completion time are recorded.
 
-**Expected outcome**
-- At least 80% of the tasks meet the stated completion condition.
+**Exceptions**
+- A task requiring assistance does not count as completed without help.
+- A task taking longer than three minutes does not meet the stated time condition.
 
-### NFR-04 — Authorization correctness
+**Boundary conditions**
+- Use at least four non-team participants.
+- Evaluate all five specified tasks.
+- Record whether each task is completed independently and within three minutes.
+
+**Expected error outcome**
+- Tasks that do not meet the completion conditions are counted as unsuccessful for the relevant measure.
+- The results are compared with the proposed 80% threshold.
+
+### NFR-04 — Authorization Correctness
 
 | Field | Description |
 |---|---|
@@ -212,16 +244,25 @@ Requirements remain in Draft status until reviewed and validated by the team and
 - Automated authorization matrix test suite.
 - Run on every CI build.
 
-**Assumptions and boundaries**
-- Use the complete authorization matrix in §4.
-- Check all denied operations for Borrower, Manager and Technician.
-- Verify the database state before and after rejected operations.
+**Assumptions**
+- The complete authorization matrix in §4 is used.
+- Database state can be inspected before and after rejected operations.
 
-**Expected outcome**
+**Exceptions**
+- An operation permitted by the matrix is not expected to return HTTP 403 because of authorization.
+- Any denied operation that changes data fails the requirement.
+
+**Boundary conditions**
+- Check all denied operations for Borrower, Manager and Technician.
+- Verify database state before and after rejected operations.
+- Execute the automated test suite on every CI build.
+
+**Expected error outcome**
 - Every denied operation returns HTTP 403.
 - No data is changed by a denied operation.
+- Any deviation from these outcomes fails the proposed threshold.
 
-### NFR-05 — Atomicity of automatic transitions
+### NFR-05 — Atomicity of Automatic Transitions
 
 | Field | Description |
 |---|---|
@@ -242,31 +283,40 @@ Requirements remain in Draft status until reviewed and validated by the team and
 
 **Test conditions**
 - Inject failures between steps of SR-09 and SR-11.
-- Execute in the test environment.
+- Execute tests in the test environment.
 - Perform 20 injected-failure tests.
 
-**Assumptions and boundaries**
-- SR-09: damaged return must close the loan, create the maintenance record and set equipment to Maintenance atomically.
-- SR-11: maintenance completion must complete the maintenance record and set equipment to Available atomically.
+**Assumptions**
+- SR-09: A damaged return must close the loan, create the maintenance record and set equipment to Maintenance atomically.
+- SR-11: Maintenance completion must complete the maintenance record and set equipment to Available atomically.
 - A failed operation must not leave only part of the transition committed.
 
-**Expected outcome**
+**Exceptions**
+- A failure during either automatic transition must not leave an invalid partial state.
+- The requirement does not define a specific database-recovery implementation.
+
+**Boundary conditions**
+- Inject failures between the steps of SR-09.
+- Inject failures between the steps of SR-11.
+- Perform 20 injected-failure tests in the test environment.
+
+**Expected error outcome**
 - Zero of the 20 injected failures may leave:
   - A closed loan without a maintenance record.
   - A completed maintenance record without equipment in Available status.
 
-## 4. Organizational development requirements
+## 4. Organizational Development Requirements
 
-These requirements describe development and quality processes, not product functionality.
+These requirements describe development and quality processes, not product functionality. Therefore, the User/System and Functional/Non-functional product classifications are not applicable to them. Their classification is Organizational / Process, consistent with Project Plan §6.4.
 
-### DEV-01 — Pull-request review
+### DEV-01 — Pull-Request Review
 
 | Field | Description |
 |---|---|
 | Requirement ID | DEV-01 |
 | Statement | Every normal change shall go through a pull request approved by a member other than its author before merge. |
-| Classification | Organizational / Process requirement (not product functionality) |
-| Source | Project Plan §6.4; GitHub workflow |
+| Classification | Organizational / Process (not product functionality) |
+| Source | Project Plan §6.4 |
 | Rationale | To ensure independent review of changes before they are merged. |
 | Priority | To be confirmed. |
 | Dependencies | Shared repository, branch and pull-request workflow, assigned reviewers. |
@@ -274,22 +324,29 @@ These requirements describe development and quality processes, not product funct
 | Version | 0.1 |
 | Verification method | Repository settings and pull-request history. |
 
-**Assumptions and boundaries**
-- Applies to every normal change.
-- The author cannot approve their own pull request.
-- Emergency exceptions must be recorded according to the project workflow.
+**Assumptions**
+- The team uses the shared GitHub repository and pull-request workflow.
+- Reviewers are members other than the author.
 
-**Expected outcome**
-- Every normal merged change has an approved pull request from a non-author reviewer.
+**Exceptions**
+- The requirement applies to every normal change.
+- Any exception to the normal review process must be identified and handled according to an agreed team process; the plan does not define a specific exception procedure.
 
-### DEV-02 — Continuous integration
+**Boundary conditions**
+- Check normal changes before merge.
+- Verify that the approving reviewer is not the pull-request author.
+
+**Expected error outcome**
+- A normal change without approval from another member must not be merged.
+
+### DEV-02 — Continuous Integration
 
 | Field | Description |
 |---|---|
 | Requirement ID | DEV-02 |
 | Statement | CI shall build the project and run all automated tests on every push and pull request. Failing checks shall block merge, packaging and deployment. |
-| Classification | Organizational / Process requirement (not product functionality) |
-| Source | Project Plan §6.4; CI/CD workflow |
+| Classification | Organizational / Process (not product functionality) |
+| Source | Project Plan §6.4; §13 |
 | Rationale | To detect integration and testing failures early and prevent unsuccessful changes from progressing. |
 | Priority | To be confirmed. |
 | Dependencies | Repository, selected CI tool, build configuration, automated tests and pipeline configuration. |
@@ -297,23 +354,31 @@ These requirements describe development and quality processes, not product funct
 | Version | 0.1 |
 | Verification method | Pipeline configuration and CI run history. |
 
-**Assumptions and boundaries**
-- CI runs on every push and pull request.
-- All automated tests are included.
-- A failed check must stop the dependent merge, packaging and deployment steps.
+**Assumptions**
+- CI is configured for every push and pull request.
+- Automated tests are included in the pipeline.
 
-**Expected outcome**
+**Exceptions**
+- A failed check must stop the dependent merge, packaging and deployment steps.
+- The plan does not specify the final CI tool; this remains a team decision.
+
+**Boundary conditions**
+- Verify CI execution after a push.
+- Verify CI execution after a pull request.
+- Verify that failing checks block the specified downstream steps.
+
+**Expected error outcome**
 - Successful checks allow the workflow to proceed.
 - Failed checks block merge, packaging and deployment.
 
-### DEV-03 — Core business-logic test coverage
+### DEV-03 — Core Business-Logic Test Coverage
 
 | Field | Description |
 |---|---|
 | Requirement ID | DEV-03 |
 | Statement | Core business-logic line coverage shall be at least 80%, with the measurement scope and exclusions stated. |
-| Classification | Organizational / Process requirement (not product functionality) |
-| Source | Project Plan §6.4; testing and coverage policy |
+| Classification | Organizational / Process (not product functionality) |
+| Source | Project Plan §6.4; §12 |
 | Rationale | To ensure meaningful automated test coverage of the application's core business logic. |
 | Priority | To be confirmed. |
 | Dependencies | Automated unit tests, coverage tool and defined core business-logic scope. |
@@ -321,22 +386,31 @@ These requirements describe development and quality processes, not product funct
 | Version | 0.1 |
 | Verification method | Generated coverage report. |
 
-**Assumptions and boundaries**
+**Assumptions**
 - Coverage applies to core business logic.
-- Scope and exclusions must be stated.
-- The plan does not permit changing exclusions simply to increase the reported percentage.
+- The measured scope and exclusions are stated in the report.
 
-**Expected outcome**
-- At least 80% line coverage for the defined core business-logic scope.
+**Exceptions**
+- The 80% threshold applies to the defined core business-logic scope, not automatically to the entire codebase.
+- Exclusions must be stated and must not be changed simply to increase the reported percentage.
 
-### DEV-04 — Protection of credentials and personal data
+**Boundary conditions**
+- Define the core business-logic scope.
+- State any exclusions.
+- Measure line coverage using the agreed coverage tool.
+
+**Expected error outcome**
+- Coverage below 80% for the defined scope does not meet the requirement.
+- A report without its scope and exclusions is insufficient to verify the requirement.
+
+### DEV-04 — Protection of Credentials and Personal Data
 
 | Field | Description |
 |---|---|
 | Requirement ID | DEV-04 |
 | Statement | No credentials or personal data shall be committed; only synthetic data and example configuration shall be used. |
-| Classification | Organizational / Process requirement (not product functionality) |
-| Source | Project Plan §6.4; GitHub workflow and security policy |
+| Classification | Organizational / Process (not product functionality) |
+| Source | Project Plan §6.4 |
 | Rationale | To prevent sensitive information from being exposed through the project repository. |
 | Priority | To be confirmed. |
 | Dependencies | Repository practices, synthetic test data, example configuration and secret-scanning CI check. |
@@ -344,30 +418,38 @@ These requirements describe development and quality processes, not product funct
 | Version | 0.1 |
 | Verification method | Secret scan in CI. |
 
-**Assumptions and boundaries**
-- Test and demonstration data must be synthetic.
-- Configuration examples must not contain real credentials.
-- Credentials and personal data must not be committed to the repository.
+**Assumptions**
+- Test and demonstration data are synthetic.
+- Configuration examples do not contain real credentials.
 
-**Expected outcome**
-- No credentials or personal data are committed.
-- Only synthetic data and example configuration are used.
+**Exceptions**
+- Real credentials and personal data must not be committed.
+- The project must use synthetic data and example configuration.
 
-## 5. Open points requiring confirmation
+**Boundary conditions**
+- Check committed files and configuration examples.
+- Run the secret scan in CI.
+- Verify that test and demonstration data are synthetic.
+
+**Expected error outcome**
+- Any committed credentials or personal data violate the requirement.
+- Only synthetic data and example configuration may be committed.
+
+## 5. Open Points Requiring Confirmation
 
 The following details are not fully defined in the baseline and must not be treated as approved decisions:
 
 1. Priorities for SR-17, SR-18, NFR-01 to NFR-05 and DEV-01 to DEV-04.
 2. Exact error codes and response-body structure for SR-18.
-3. The authentication implementation and seeded-user setup.
-4. The final participants for the NFR-03 usability test.
-5. The exact measurement tools and reporting format for the NFR tests.
-6. The selected CI tool and final pipeline configuration.
-7. The precise scope of core business logic and any justified DEV-03 coverage exclusions.
+3. Authentication implementation and seeded-user setup.
+4. Final participants and availability for the NFR-03 usability test.
+5. Exact measurement tools and reporting format for the NFR tests.
+6. Selected CI tool and final pipeline configuration.
+7. Precise scope of core business logic and any justified DEV-03 coverage exclusions.
 
 These points should be resolved during requirements review and implementation planning.
 
-## 6. Traceability and change control
+## 6. Traceability and Change Control
 
 Each requirement must be linked to its relevant Jira card, design element, test case and pull request.
 
@@ -380,7 +462,7 @@ Each requirement must be linked to its relevant Jira card, design element, test 
 | NFR-03 | QA-08 – Usability measurements |
 | NFR-04 | QA-07 – Authorization matrix test suite |
 | NFR-05 | Fault-injection and atomicity tests; SR-09 and SR-11 |
-| DEV-01 | Repository and PR history |
+| DEV-01 | Repository settings and pull-request history |
 | DEV-02 | CI configuration and run history |
 | DEV-03 | Coverage report |
 | DEV-04 | Secret-scan CI results |
