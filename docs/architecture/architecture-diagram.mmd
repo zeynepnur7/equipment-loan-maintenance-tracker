@@ -1,0 +1,73 @@
+flowchart TB
+    %% Equipment Loan & Maintenance Tracker
+    %% Logical system architecture | Version 0.3 | Week 1 draft
+
+    subgraph APP["1  APPLICATION RUNTIME"]
+        direction LR
+        UI["Browser UI<br/>Screens and user input<br/>Displays results and errors"]
+        AUTH["Authorization filter<br/>Authentication<br/>Role / permission checks"]
+        API["REST Controllers / API<br/>HTTP endpoints<br/>JSON request / response"]
+        SVC["Services<br/>Business rules<br/>Transaction coordination"]
+        REPO["Repositories<br/>Data access<br/>Persistence operations"]
+        DB[("PostgreSQL<br/>Users • equipment<br/>Loans • maintenance")]
+
+        UI -->|"HTTPS / JSON"| AUTH
+        AUTH -->|"Security chain"| API
+        API -->|"Java service calls"| SVC
+        SVC -->|"Repository methods"| REPO
+        REPO -->|"SQL / JDBC"| DB
+        AUTH -.-> DENY["Rejects unauthenticated requests (401)<br/>and unauthorized requests (403)."]
+    end
+
+    subgraph RESPONSIBILITIES["2  COMPONENT RESPONSIBILITIES"]
+        direction TB
+        subgraph RESP_ROW_1[" "]
+            direction LR
+            R_UI["Browser UI<br/>Presents screens<br/>Collects user actions<br/>Shows API responses"]
+            R_AUTH["Authorization filter<br/>Identifies the user and role<br/>Checks permissions<br/>Blocks unauthorized requests"]
+            R_API["REST Controllers / API<br/>Receives HTTP requests<br/>Validates input<br/>Calls application services"]
+        end
+        subgraph RESP_ROW_2[" "]
+            direction LR
+            R_SVC["Services<br/>Enforces equipment, loan,<br/>return and maintenance rules<br/>Coordinates transactions"]
+            R_REPO["Repositories<br/>Loads and saves records<br/>Separates data access<br/>from business logic"]
+            R_DB["PostgreSQL<br/>Persists users, equipment,<br/>loans and maintenance data"]
+        end
+    end
+
+    subgraph TEST["3  AUTOMATED QUALITY & TEST ENVIRONMENT"]
+        direction LR
+        CI["CI pipeline<br/>Runs on pushes and pull requests<br/>Build • automated tests • coverage<br/>Failure stops later pipeline steps"]
+        COMPOSE["Docker Compose test environment<br/>Starts an isolated, repeatable<br/>application test environment"]
+        TESTS["Automated tests + PostgreSQL test DB<br/>Unit and integration tests<br/>Verify application behavior and data"]
+
+        CI --> COMPOSE
+        COMPOSE --> TESTS
+        TESTS -.->|"Test results and coverage reports"| CI
+    end
+
+    NOTE["CI builds and tests the versioned application source.<br/>Docker Compose provisions the isolated test database.<br/><br/>Planned backend: Java / Spring Boot / Maven / PostgreSQL.<br/>Frontend framework and CI provider remain team decisions."]
+
+    classDef ui fill:#E8F1FF,stroke:#344054,color:#101828,stroke-width:1.5px;
+    classDef auth fill:#FDECEC,stroke:#344054,color:#101828,stroke-width:1.5px;
+    classDef app fill:#EAF7EE,stroke:#344054,color:#101828,stroke-width:1.5px;
+    classDef db fill:#FFF4DF,stroke:#344054,color:#101828,stroke-width:1.5px;
+    classDef ci fill:#F2EAFF,stroke:#344054,color:#101828,stroke-width:1.5px;
+    classDef detail fill:#F8FAFC,stroke:#344054,color:#101828,stroke-width:1px;
+    classDef warning fill:#FFFFFF,stroke:#B42318,color:#B42318,stroke-dasharray:4 3;
+    classDef note fill:#FFFFFF,stroke:#D0D5DD,color:#475467,stroke-width:1px;
+
+    class UI ui;
+    class AUTH auth;
+    class API,SVC,REPO app;
+    class DB,TESTS db;
+    class CI,COMPOSE ci;
+    class R_UI,R_AUTH,R_API,R_SVC,R_REPO,R_DB detail;
+    class DENY warning;
+    class NOTE note;
+
+    style APP fill:#FFFFFF,stroke:#D0D5DD,stroke-width:1px
+    style RESPONSIBILITIES fill:#FFFFFF,stroke:#D0D5DD,stroke-width:1px
+    style TEST fill:#FFFFFF,stroke:#D0D5DD,stroke-width:1px
+    style RESP_ROW_1 fill:transparent,stroke:transparent
+    style RESP_ROW_2 fill:transparent,stroke:transparent
