@@ -9,11 +9,11 @@
 
 ## 1. Purpose
 
-This register documents the system, non-functional and organizational development requirements assigned to Fatma Alsaghir – Integration and Quality Lead.
+This register documents the system, non-functional and development-process requirements assigned to Fatma Alsaghir – Integration and Quality Lead.
 
-It records each requirement's statement, classification, source, rationale, priority, dependencies, status, version and verification method. It also documents assumptions, exceptions, boundary conditions and expected error outcomes.
+Each requirement records its ID, statement, classification, source, rationale, priority, dependencies, status, version and verification method. Assumptions, exceptions, boundary conditions and expected error outcomes are also documented.
 
-The requirements are based on Project Plan v2.0 DRAFT. They remain in Draft status until reviewed and validated by the team and relevant stakeholder.
+The requirements are based on Project Plan v2.0 DRAFT and remain subject to team review and stakeholder validation.
 
 ## 2. System Requirements
 
@@ -26,7 +26,7 @@ The requirements are based on Project Plan v2.0 DRAFT. They remain in Draft stat
 | Classification | System / Functional (S/F) |
 | Source | BR-07; Project Plan §4 and §6.2 |
 | Rationale | To ensure that Borrowers, Managers and Technicians can perform only the operations permitted by their assigned roles. |
-| Priority | To be confirmed; not specified in the baseline table. |
+| Priority | To be confirmed. |
 | Dependencies | Authentication, user-role identification, authorization matrix and implementation of the relevant module operations. |
 | Status | Draft – Not yet validated. |
 | Version | 0.1 |
@@ -56,10 +56,10 @@ The requirements are based on Project Plan v2.0 DRAFT. They remain in Draft stat
 |---|---|
 | Requirement ID | SR-18 |
 | Statement | The system shall authenticate seeded users, store only password hashes, and return consistent error responses for validation, authorization and conflict errors. |
-| Classification | System / Non-functional (S/NF), as classified in the plan. |
+| Classification | System / Non-functional (S/NF), as classified in Project Plan v2.0. |
 | Source | Professor's Guide; Project Plan §6.2 |
 | Rationale | To provide secure user authentication, avoid storing plain-text passwords and make application errors consistent and understandable. |
-| Priority | To be confirmed; not specified in the baseline table. |
+| Priority | To be confirmed. |
 | Dependencies | User model, seeded user accounts, password-hashing mechanism, authentication mechanism and common error-handling approach. |
 | Status | Draft – Not yet validated. |
 | Version | 0.1 |
@@ -88,7 +88,7 @@ The requirements are based on Project Plan v2.0 DRAFT. They remain in Draft stat
 
 ## 3. Non-Functional Requirements
 
-The following thresholds and test conditions are taken from Project Plan §6.3. The plan labels these thresholds as proposed, so they remain subject to review and approval.
+The following thresholds and test conditions are taken from Project Plan §6.3. They remain subject to review and approval.
 
 ### NFR-01 — Loan-Creation Responsiveness
 
@@ -305,9 +305,9 @@ The following thresholds and test conditions are taken from Project Plan §6.3. 
   - A closed loan without a maintenance record.
   - A completed maintenance record without equipment in Available status.
 
-## 4. Organizational Development Requirements
+## 4. Development and Quality-Process Requirements
 
-These requirements describe development and quality processes, not product functionality. Therefore, the User/System and Functional/Non-functional product classifications are not applicable to them. Their classification is Organizational / Process, consistent with Project Plan §6.4.
+The following are development-process requirements. They are classified as System / Non-functional in the requested classification format, with their process nature explicitly identified.
 
 ### DEV-01 — Pull-Request Review
 
@@ -315,7 +315,7 @@ These requirements describe development and quality processes, not product funct
 |---|---|
 | Requirement ID | DEV-01 |
 | Statement | Every normal change shall go through a pull request approved by a member other than its author before merge. |
-| Classification | Organizational / Process (not product functionality) |
+| Classification | System / Non-functional – Development process |
 | Source | Project Plan §6.4 |
 | Rationale | To ensure independent review of changes before they are merged. |
 | Priority | To be confirmed. |
@@ -345,7 +345,7 @@ These requirements describe development and quality processes, not product funct
 |---|---|
 | Requirement ID | DEV-02 |
 | Statement | CI shall build the project and run all automated tests on every push and pull request. Failing checks shall block merge, packaging and deployment. |
-| Classification | Organizational / Process (not product functionality) |
+| Classification | System / Non-functional – Development process |
 | Source | Project Plan §6.4; §13 |
 | Rationale | To detect integration and testing failures early and prevent unsuccessful changes from progressing. |
 | Priority | To be confirmed. |
@@ -377,7 +377,7 @@ These requirements describe development and quality processes, not product funct
 |---|---|
 | Requirement ID | DEV-03 |
 | Statement | Core business-logic line coverage shall be at least 80%, with the measurement scope and exclusions stated. |
-| Classification | Organizational / Process (not product functionality) |
+| Classification | System / Non-functional – Development process |
 | Source | Project Plan §6.4; §12 |
 | Rationale | To ensure meaningful automated test coverage of the application's core business logic. |
 | Priority | To be confirmed. |
@@ -409,7 +409,7 @@ These requirements describe development and quality processes, not product funct
 |---|---|
 | Requirement ID | DEV-04 |
 | Statement | No credentials or personal data shall be committed; only synthetic data and example configuration shall be used. |
-| Classification | Organizational / Process (not product functionality) |
+| Classification | System / Non-functional – Development process |
 | Source | Project Plan §6.4 |
 | Rationale | To prevent sensitive information from being exposed through the project repository. |
 | Priority | To be confirmed. |
