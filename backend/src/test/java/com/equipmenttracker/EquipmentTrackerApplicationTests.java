@@ -1,13 +1,13 @@
 package com.equipmenttracker;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+@SpringBootTest
 class EquipmentTrackerApplicationTests {
 
     @Test
-    void basicTest() {
-        assertTrue(true);
+    void contextLoads() {
+        // Verifies that the Spring Boot application context starts successfully.
     }
 }
