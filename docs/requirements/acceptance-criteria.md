@@ -5,18 +5,18 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 1. Equipment Creation
 
 ### AC-EQ-01: Add Equipment Successfully
-**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-04
+**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04
 
-- **Given:** An authorized Laboratory Manager provides all required equipment information with a unique Equipment ID.
+- **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
-- **Then:** The system creates the equipment record and assigns it the Available status.
+- **Then:** The system generates a unique Equipment ID, creates the equipment record and assigns it the Available status.
 
-### AC-EQ-02: Reject Duplicate Equipment ID
+### AC-EQ-02: Reject Equipment ID Collision
 **Related Requirements:** SR-EQ-03, SR-EQ-05
 
-- **Given:** An equipment record with the same Equipment ID already exists.
-- **When:** An authorized Laboratory Manager attempts to create another record using that ID.
-- **Then:** The system rejects the operation and displays an appropriate error message.
+- **Given:** The system generates an Equipment ID that already exists in another equipment record.
+- **When:** The system attempts to save the new equipment record.
+- **Then:** The system rejects the save, no duplicate record is created, and an appropriate error is reported.
 
 ### AC-EQ-03: Reject Duplicate Serial Number
 **Related Requirements:** SR-EQ-06, SR-EQ-24, BR-11
