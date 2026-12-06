@@ -51,3 +51,26 @@ The following previously established rules remain applicable:
 - BR-05: A loan becomes overdue when its due date passes without a confirmed return.
 - BR-06: Confirming a return closes the active loan.
 - BR-09: A renewal must be rejected if another borrower is waiting for the same equipment.
+
+---
+
+# Loan & Return Management – Business Rules
+
+## 1. Borrowing Limits & User Categories (Proposed Starting Values – Expands BR-03 & BR-09)
+
+| User Category | Max Active Loans | Max Loan Duration | Renewals |
+|---|---|---|---|
+| Student | 2 | 7 days | 1 |
+| Staff | 5 | 14 days | 1 |
+
+## 2. Loan, Return, Renewal & Waiting Rules (Aligned with Plan v2.0)
+
+| ID | Business Rule |
+|---|---|
+| BR-17 | A Borrower can only request a return; a return is closed only when the Laboratory Manager confirms it and records the condition as Good or Damaged. |
+| BR-18 | Confirming a Good return closes the loan as Returned and sets the equipment status to Available. |
+| BR-19 | (D1) Confirming a Damaged return atomically closes the loan as Returned, creates an Open maintenance record (origin Damaged Return), and sets the equipment status to Maintenance. If any step fails, none is applied. |
+| BR-20 | A loan is overdue starting the day after its due date if unreturned; Overdue is derived at query time (D4), not stored as a loan status, and a loan returned on its due date is not overdue. |
+| BR-21 | Renewal (v1): an Active, not-yet-overdue loan may be renewed once, extending the due date by the original period. Revised rule (v2, CHG-01): renewal is rejected if another user has an Open waiting request for the same equipment. |
+| BR-22 | A Borrower may hold at most one Open waiting request per currently Loaned equipment item, and may not place a waiting request on an item they currently hold on loan. |
+| BR-23 | Only authenticated Borrowers may create loans, renew their own loans, request returns, or add waiting requests; rejected operations leave all existing records unchanged. |

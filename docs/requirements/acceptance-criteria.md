@@ -148,3 +148,119 @@ This document defines testable acceptance criteria for the Equipment Management 
 | Access Control | AC-EQ-16 |
 
 All acceptance criteria must produce a verifiable pass or fail result during testing.
+
+---
+
+# Loan & Return Management – Acceptance Criteria
+
+This section defines testable acceptance criteria for the Loan & Return Management module (aligned with Plan v2.0).
+
+## 1. Loan Creation & Concurrency
+
+### AC-LN-01: Create Loan Successfully
+**Related Requirements:** UR-LN-01, SR-LN-01, SR-LN-02, SR-LN-05
+
+- **Given:** An equipment item has Available status and an authenticated Borrower has not reached their category borrowing limit.
+- **When:** The Borrower submits a loan request with a valid due date.
+- **Then:** The system creates an Active loan record and changes the equipment status to Loaned in one transaction.
+
+### AC-LN-02: Prevent Double-Booking Under Simultaneous Requests
+**Related Requirements:** UR-LN-06, SR-LN-03, BR-04
+
+- **Given:** An equipment item is Available (or already has an Active loan).
+- **When:** Two Borrowers submit loan requests for the same equipment item simultaneously (or a second loan is requested for a Loaned item).
+- **Then:** Exactly one Active loan exists; the conflicting request is rejected with `ALREADY_LOANED` or `EQUIPMENT_UNAVAILABLE` and creates no record.
+
+### AC-LN-03: Reject Loan for Unavailable Equipment
+**Related Requirements:** SR-LN-03, BR-01, BR-02
+
+- **Given:** An equipment item has Loaned, Maintenance, or Retired status.
+- **When:** A Borrower attempts to borrow that equipment item.
+- **Then:** The system rejects the request with `EQUIPMENT_UNAVAILABLE` and leaves all records unchanged.
+
+### AC-LN-04: Reject Loan Creation by Non-Borrower
+**Related Requirements:** SR-LN-01, SR-LN-14, BR-23
+
+- **Given:** A Laboratory Manager or Maintenance Technician attempts to create a loan.
+- **When:** The loan request is submitted.
+- **Then:** The system rejects the operation with 403 `FORBIDDEN` and creates no loan record.
+
+## 2. Borrowing Limits & Due Dates
+
+### AC-LN-05: Enforce User Category Borrowing Limit
+**Related Requirements:** UR-LN-02, UR-LN-06, SR-LN-04, BR-03
+
+- **Given:** A Borrower already holds the maximum number of Active loans for their category (e.g., 2 for Student).
+- **When:** The Borrower attempts to borrow another Available equipment item.
+- **Then:** The system rejects the request with `LIMIT_REACHED` and preserves existing records.
+
+### AC-LN-06: Allow Borrowing Up to Exact Category Limit
+**Related Requirements:** UR-LN-02, SR-LN-04, BR-03
+
+- **Given:** A Borrower currently has one fewer Active loan than their category maximum.
+- **When:** The Borrower requests an Available equipment item with a valid due date.
+- **Then:** The system approves the loan and sets the Borrower's active loan count to the maximum limit.
+
+### AC-LN-07: Reject Invalid Due Date
+**Related Requirements:** SR-LN-05
+
+- **Given:** A loan request specifies a due date on or before today, or exceeding the category maximum duration.
+- **When:** The Borrower submits the loan request.
+- **Then:** The system rejects the request with `INVALID_DUE_DATE` and creates no loan record.
+
+## 3. Return Workflow (Good & Damaged)
+
+### AC-LN-08: Borrower Requests Return
+**Related Requirements:** SR-LN-08, BR-17
+
+- **Given:** A Borrower holds an Active loan.
+- **When:** The Borrower requests a return for their loan.
+- **Then:** The system updates the loan status to Return Requested while keeping the equipment status as Loaned until Manager confirmation.
+
+### AC-LN-09: Manager Confirms Good Return
+**Related Requirements:** UR-LN-05, SR-LN-08, SR-LN-09, BR-18
+
+- **Given:** A loan is Active or Return Requested.
+- **When:** An authorized Laboratory Manager confirms the return with condition `Good`.
+- **Then:** The system records the return date, sets the loan status to Returned, and sets the equipment status to Available.
+
+### AC-LN-10: Manager Confirms Damaged Return Atomically (D1)
+**Related Requirements:** UR-LN-05, SR-LN-10, BR-19
+
+- **Given:** A loan is Active or Return Requested.
+- **When:** An authorized Laboratory Manager confirms the return with condition `Damaged`.
+- **Then:** In one atomic transaction, the system sets the loan to Returned, creates an Open maintenance record (origin `Damaged Return`), and sets the equipment to Maintenance; if any step fails, the entire transaction rolls back.
+
+### AC-LN-11: Reject Invalid or Unauthorized Return Confirmation
+**Related Requirements:** SR-LN-11, SR-LN-14, BR-17
+
+- **Given:** A loan is already Returned (or does not exist), OR a non-Manager attempts to confirm a return.
+- **When:** The return confirmation is submitted.
+- **Then:** The system rejects the operation (`LOAN_NOT_OPEN` or `FORBIDDEN`) and leaves all records unchanged.
+
+## 4. Waiting Requests & Renewals
+
+### AC-LN-12: Create Waiting Request and Reject Duplicates
+**Related Requirements:** SR-LN-12, BR-22
+
+- **Given:** An equipment item is currently Loaned to Borrower A.
+- **When:** Borrower B adds a waiting request for that item.
+- **Then:** One Open waiting request is created; any duplicate request by Borrower B or any waiting request by Borrower A (the current holder) is rejected.
+
+### AC-LN-13: Renew Active Loan (v1) and Block Renewal When User Is Waiting (v2 / CHG-01)
+**Related Requirements:** SR-LN-13, BR-21
+
+- **Given:** Borrower A holds an Active, not-yet-overdue, never-renewed loan.
+- **When:** Borrower A requests a renewal.
+- **Then:** Under v1, the due date is extended once by the original period; under v2 (CHG-01), if another user has an Open waiting request for that item, the renewal is rejected with `WAITING_REQUEST_EXISTS` and the original due date is preserved.
+
+## 5. Loan & Return Acceptance Criteria Summary
+
+| Category | Acceptance Criteria |
+|---|---|
+| Loan Creation & Concurrency | AC-LN-01 to AC-LN-04 |
+| Borrowing Limits & Due Dates | AC-LN-05 to AC-LN-07 |
+| Return Workflow (Good & Damaged) | AC-LN-08 to AC-LN-11 |
+| Waiting Requests & Renewals | AC-LN-12 to AC-LN-13 |
+
+All acceptance criteria must produce a verifiable pass or fail result during testing.
