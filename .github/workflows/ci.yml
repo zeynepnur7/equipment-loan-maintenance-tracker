@@ -51,6 +51,10 @@ jobs:
 
       - name: Build and run tests
         working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/equipment_tracker_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: postgres
         run: mvn --batch-mode clean verify
 
       - name: Upload test and coverage reports
