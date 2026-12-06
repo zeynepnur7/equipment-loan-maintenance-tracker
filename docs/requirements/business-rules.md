@@ -6,10 +6,10 @@ This document defines the business rules governing equipment identification, ava
 
 | ID | Business Rule |
 |---|---|
-| BR-EQ-01 | Every equipment item must have a unique Equipment ID, generated automatically by the system. |
+| BR-EQ-01 | Every equipment item must have a unique Equipment ID. The generation method is pending team decision (OD-EQ-01). |
 | BR-EQ-02 | If a Serial Number is provided, it must be unique across equipment records. |
 | BR-EQ-03 | Equipment records with loan or maintenance history must not be permanently deleted. |
-| BR-EQ-04 | Every equipment item must belong to exactly one category from the predefined category list. |
+| BR-EQ-04 | Every equipment item must belong to exactly one equipment category. The category list is pending team approval (OD-EQ-02). Student and Staff are borrower categories, not equipment categories. |
 
 ## 2. Shared Rules Applied to Equipment
 
