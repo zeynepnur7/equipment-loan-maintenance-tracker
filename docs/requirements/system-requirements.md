@@ -64,7 +64,7 @@ This document defines the functional system requirements for the Equipment Manag
 
 - All system requirements must be testable and traceable to relevant user requirements or business rules.
 - Equipment status and loan status must be managed separately.
-- Overdue is a loan status and must not be used as an equipment status.
+- Overdue is derived from loan due dates and must not be used as an equipment status.
 - Equipment in Maintenance or Retired status must not be available for borrowing.
 
 ---
