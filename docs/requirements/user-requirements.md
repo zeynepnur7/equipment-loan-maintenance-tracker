@@ -36,3 +36,25 @@ This document defines the user requirements for the Equipment Management module 
 - Equipment with Maintenance or Retired status cannot be borrowed.
 - These requirements are limited to the agreed MVP scope of the Equipment Management module.
 - Loan limits, loan durations, and return confirmation workflows are covered by the relevant Loan Management and Return Management requirements.
+
+---
+
+# Loan & Return Management – User Requirements
+
+This section defines the user requirements for the Loan & Return Management module.
+
+## 1. Borrower Requirements
+
+| ID | User Requirement |
+|---|---|
+| UR-LN-01 | As a Borrower, I want to borrow an available equipment item so that I can use it for my laboratory or academic work. |
+| UR-LN-02 | As a Borrower, I want to know my borrowing limit and due date so that I can manage my active loans responsibly. |
+| UR-LN-03 | As a Borrower, I want to view my active and past loan records so that I can track what equipment I have borrowed and when it is due. |
+
+## 2. Laboratory Manager Requirements
+
+| ID | User Requirement |
+|---|---|
+| UR-LN-04 | As a Laboratory Manager, I want to view all active loans so that I can monitor who currently holds laboratory equipment. |
+| UR-LN-05 | As a Laboratory Manager, I want to confirm equipment returns and record their condition so that equipment status is updated accurately. |
+| UR-LN-06 | As a Laboratory Manager, I want the system to enforce borrowing limits and prevent double-booking so that equipment is allocated fairly. |

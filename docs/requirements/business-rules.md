@@ -51,3 +51,23 @@ The following previously established rules remain applicable:
 - BR-05: A loan becomes overdue when its due date passes without a confirmed return.
 - BR-06: Confirming a return closes the active loan.
 - BR-09: A renewal must be rejected if another borrower is waiting for the same equipment.
+
+---
+
+# Loan & Return Management – Business Rules
+
+## 1. Borrowing Limits & User Categories (Expands BR-03)
+
+| User Category | Max Active Loans | Default Loan Duration |
+|---|---|---|
+| Student | 2 | 7 days |
+| Faculty / Staff | 5 | 14 days |
+
+## 2. Loan & Return Rules
+
+| ID | Business Rule |
+|---|---|
+| BR-17 | A loan due date must be strictly after the loan creation date and calculated from the user category's default loan duration. |
+| BR-18 | Returning an active loan on or before its due date closes the loan normally without flagging it as Overdue. |
+| BR-19 | A loan with Returned status cannot be returned again or transitioned back to Active or Overdue. |
+| BR-20 | Only a Laboratory Manager can confirm a return and select whether the returned equipment transitions to Available or Maintenance. |
