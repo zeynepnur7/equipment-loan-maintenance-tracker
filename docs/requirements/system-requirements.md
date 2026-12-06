@@ -44,6 +44,12 @@ This document defines the functional system requirements for the Equipment Manag
 | SR-EQ-27 | When equipment is retired from Maintenance, the system shall close any open maintenance record with the outcome ClosedRetired. |
 | SR-EQ-28 | The system shall keep the record of retired equipment in the system and shall not delete it. |
 
+## 4a. Automatic Status Transitions (D1, D2)
+| ID | System Requirement |
+|---|---|
+| SR-EQ-29 | When the Laboratory Manager confirms a Damaged return, the system shall automatically set the equipment status from Loaned to Maintenance in the same atomic transaction in which the loan is closed and an Open maintenance record (origin Damaged Return) is created. If any step fails, no change shall be applied. The Laboratory Manager shall not be required to create the maintenance record manually. |
+| SR-EQ-30 | When the Maintenance Technician confirms that equipment is ready for use, the system shall automatically complete the maintenance record and set the equipment status from Maintenance to Available in one atomic transaction. If either step fails, no change shall be applied. The Technician shall not change the equipment status as an independent manual operation. |
+
 ## 5. Validation and Access Control
 
 | ID | System Requirement |
