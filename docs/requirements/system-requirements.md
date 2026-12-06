@@ -69,38 +69,43 @@ This document defines the functional system requirements for the Equipment Manag
 
 # Loan & Return Management – System Requirements
 
-This section defines the functional system requirements for the Loan & Return Management module.
+This section defines the functional system requirements for the Loan & Return Management module (aligned with Plan v2.0).
 
 ## 1. Loan Creation & Validation
 
 | ID | System Requirement |
 |---|---|
-| SR-LN-01 | The system shall allow authorized Borrowers or Laboratory Managers to create a loan record for an Available equipment item. |
-| SR-LN-02 | The system shall automatically generate a unique Loan ID and record the borrower ID, equipment ID, loan date, and due date upon loan creation. |
-| SR-LN-03 | The system shall reject a loan request if the equipment status is Loaned, Maintenance, or Retired, or if an Active loan already exists for that item. |
-| SR-LN-04 | The system shall verify the Borrower's active loan count against their user category limit and reject the loan if the limit would be exceeded. |
-| SR-LN-05 | The system shall automatically calculate the due date based on the Borrower's user category and reject any loan with a due date earlier than or equal to the loan date. |
-| SR-LN-06 | The system shall automatically update the equipment status from Available to Loaned when a loan is created. |
+| SR-LN-01 | The system shall allow only authenticated Borrowers to create a loan record for an Available equipment item and reject other roles with 403 Forbidden. |
+| SR-LN-02 | The system shall automatically generate a unique Loan ID and record the borrower ID, equipment ID, loan date, and due date, and set the equipment status to Loaned in one transaction. |
+| SR-LN-03 | The system shall reject a loan request if the equipment status is not Available (Loaned, Maintenance, or Retired) and guarantee at most one active loan per equipment item, including under simultaneous requests. |
+| SR-LN-04 | The system shall verify the Borrower's active loan count against their user category limit and reject the loan if the limit is reached. |
+| SR-LN-05 | The system shall validate that the due date is after the loan date and within the Borrower's category maximum duration, rejecting invalid due dates. |
 
-## 2. Viewing Active Loans
+## 2. Viewing Loans
 
 | ID | System Requirement |
 |---|---|
-| SR-LN-07 | The system shall allow Borrowers to view their own active and historical loan records. |
-| SR-LN-08 | The system shall allow Laboratory Managers to view all active loan records, including loan ID, equipment ID, borrower ID, loan date, due date, and loan status. |
+| SR-LN-06 | The system shall allow Borrowers to view only their own active and historical loan records. |
+| SR-LN-07 | The system shall allow Laboratory Managers to view all active loan records, including loan ID, equipment ID, borrower ID, loan date, due date, and loan status. |
 
 ## 3. Return Workflow
 
 | ID | System Requirement |
 |---|---|
-| SR-LN-09 | The system shall allow authorized Laboratory Managers to confirm the return of an Active or Overdue loan. |
-| SR-LN-10 | The system shall record the return date and update the loan status to Returned upon return confirmation. |
-| SR-LN-11 | The system shall update the equipment status from Loaned to Available (good condition) or Maintenance (requires repair) upon return confirmation by the Laboratory Manager. |
-| SR-LN-12 | The system shall reject return attempts for non-existent loans or loans that already have Returned status. |
+| SR-LN-08 | The system shall allow a Borrower to request the return of their own Active loan (transitioning it to Return Requested) and allow only the Laboratory Manager to confirm the return, recording the return date and condition (Good or Damaged). |
+| SR-LN-09 | On a Good return confirmation, the system shall close the loan as Returned and set the equipment status to Available. |
+| SR-LN-10 | On a Damaged return confirmation (D1), the system shall in one atomic transaction close the loan as Returned, create a maintenance record (status Open, origin Damaged Return), and set the equipment status to Maintenance; if any step fails, no changes shall be applied. |
+| SR-LN-11 | The system shall reject return confirmation attempts for non-existent loans, already Returned loans, or invalid condition values. |
 
-## 4. Access Control & Error Handling
+## 4. Waiting Requests & Renewals
 
 | ID | System Requirement |
 |---|---|
-| SR-LN-13 | The system shall prevent Borrowers from directly confirming returns or manually altering loan statuses. |
-| SR-LN-14 | The system shall display an appropriate error message when a loan or return operation fails due to limit violations, invalid state, or insufficient permissions. |
+| SR-LN-12 | The system shall allow a Borrower to create one Open waiting request per equipment item that is currently Loaned, not for an item they themselves have on loan, and reject duplicate waiting requests. |
+| SR-LN-13 | The system shall allow a Borrower to renew an Active, not-yet-overdue loan once by its original period (v1); under planned change CHG-01 (v2), the system shall reject renewal if another user has an Open waiting request for the same equipment, preserving the original due date. |
+
+## 5. Access Control & Error Handling
+
+| ID | System Requirement |
+|---|---|
+| SR-LN-14 | The system shall enforce the role authorization matrix on all loan, return, renewal, and waiting-request operations, returning clear error codes and messages while leaving existing records unchanged on rejection. |
