@@ -122,16 +122,36 @@ stateDiagram-v2
 
 ## 10. Related Requirements
 
-- UR-06: Maintenance management
-- SR-09: Automatic maintenance record creation
-- SR-10: Technician-only maintenance permissions
-- SR-11: Equipment readiness confirmation
-- SR-12: Retirement of unrepairable equipment
-- SR-LN-10: Damaged return confirmation
-- BR-02: Equipment availability restrictions
-- BR-07: Authorized status transitions
-- BR-13: Maintenance history preservation
-- BR-19: Atomic damaged return operation
+### User Requirements
+
+- UR-MT-01: Viewing equipment requiring maintenance and associated records.
+- UR-MT-02: Manual maintenance record creation.
+- UR-MT-03: Starting and updating maintenance activities.
+- UR-MT-04: Recording maintenance findings and activities.
+- UR-MT-05: Maintenance completion and equipment readiness confirmation.
+- UR-MT-06: Viewing maintenance records and history.
+- UR-MT-07: Monitoring equipment under maintenance.
+
+### System Requirements
+
+- SR-LN-10: Atomic damaged return processing (D1).
+- SR-MT-01–SR-MT-05: Maintenance record creation.
+- SR-MT-06–SR-MT-08: Maintenance record viewing.
+- SR-MT-09–SR-MT-13: Maintenance updating and completion.
+- SR-MT-14–SR-MT-17: Equipment retirement and maintenance history.
+- SR-MT-18–SR-MT-22: Validation, access control, and atomic rollback.
+
+### Business Rules
+
+- BR-02: Equipment availability restrictions.
+- BR-07: Authorized status transitions.
+- BR-13: Equipment retirement (D3).
+- BR-EQ-03: Prevention of permanent deletion of equipment with maintenance history.
+- BR-19: Atomic damaged return operation (D1).
+- BR-24–BR-27: Maintenance record creation.
+- BR-28–BR-34: Maintenance status and workflow rules.
+- BR-35–BR-37: Equipment retirement and maintenance history.
+- BR-38–BR-40: Role-based permissions.
 
 ## 11. Review Decisions
 
