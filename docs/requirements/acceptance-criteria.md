@@ -5,21 +5,21 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 1. Equipment Creation
 
 ### AC-EQ-01: Add Equipment Successfully
-**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04
+**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04, BR-EQ-01
 
 - **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
 - **Then:** The system generates a unique Equipment ID, creates the equipment record and assigns it the Available status.
 
 ### AC-EQ-02: Reject Equipment ID Collision
-**Related Requirements:** SR-EQ-03, SR-EQ-05
+**Related Requirements:** SR-EQ-03, SR-EQ-05, BR-EQ-01
 
 - **Given:** The system generates an Equipment ID that already exists in another equipment record.
 - **When:** The system attempts to save the new equipment record.
 - **Then:** The system rejects the save, no duplicate record is created, and an appropriate error is reported.
 
 ### AC-EQ-03: Reject Duplicate Serial Number
-**Related Requirements:** SR-EQ-06, SR-EQ-24, BR-11
+**Related Requirements:** SR-EQ-06, SR-EQ-24, BR-EQ-02
 
 - **Given:** An equipment record already has a particular Serial Number.
 - **When:** A Laboratory Manager attempts to register another equipment item using the same Serial Number.
@@ -81,7 +81,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 4. Equipment Status Management
 
 ### AC-EQ-11: Reject Invalid Status Transition
-**Related Requirements:** SR-EQ-20, SR-EQ-23, BR-08
+**Related Requirements:** SR-EQ-20, SR-EQ-23, BR-06
 
 - **Given:** An equipment item has a current status.
 - **When:** A user attempts a status transition that is not defined as valid.
@@ -104,21 +104,21 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **Then:** The system changes its status to Retired and preserves its record.
 
 ### AC-EQ-14: Prevent Retirement with Active Loan
-**Related Requirements:** SR-EQ-18, BR-12
+**Related Requirements:** SR-EQ-18, BR-13
 
 - **Given:** An equipment item has Loaned status or an active loan.
 - **When:** A Laboratory Manager attempts to retire it.
 - **Then:** The system rejects the operation and keeps the equipment status unchanged.
 
 ### AC-EQ-15: Prevent Permanent Deletion with Maintenance History
-**Related Requirements:** SR-EQ-25, BR-13
+**Related Requirements:** SR-EQ-25, BR-EQ-03
 
 - **Given:** An equipment item has maintenance history.
 - **When:** A user attempts to permanently delete the equipment record.
 - **Then:** The system rejects the operation and preserves the equipment and maintenance records.
 
 ### AC-EQ-18: Retire Unrepairable Equipment from Maintenance
-**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-27
+**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-27, BR-13
 
 - **Given:** An equipment item has Maintenance status with an open maintenance record and the user is an authorized Laboratory Manager.
 - **When:** The Laboratory Manager retires the equipment.
@@ -141,13 +141,14 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 6. Role-Based Access Control
 
 ### AC-EQ-16: Prevent Unauthorized Equipment Changes
-**Related Requirements:** SR-EQ-21, BR-07, BR-14, BR-15, BR-16
+**Related Requirements:** SR-EQ-21, BR-07, BR-EQ-05, BR-EQ-06, BR-EQ-07
 
 - **Given:** A Borrower attempts to perform an operation restricted to authorized roles.
 - **When:** The Borrower attempts to add, update, retire, or directly change an equipment status.
 - **Then:** The system rejects the operation and displays an appropriate permission error.
 
 ### AC-EQ-17: Reject Invalid Equipment Categories
+**Related Requirements:** SR-EQ-26, BR-EQ-04
 
 **Given** an equipment record is being created or updated,
 
@@ -155,7 +156,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 
 **Then** the system must reject the operation and display an appropriate error message.
 
-**Related Requirements:** SR-EQ-26
+
 
 ## 7. Acceptance Criteria Summary
 
