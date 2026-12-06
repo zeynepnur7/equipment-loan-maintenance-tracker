@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFRs)
 
 **Project:** Equipment Loan and Maintenance Tracker  
-**Owner:** Member 4 – Integration & Quality Lead  
+**Owner:** Fatma Alsaghir – Integration & Quality Lead  
 **Status:** Proposed – Pending Team Approval
 
 ## NFR-01: Performance
