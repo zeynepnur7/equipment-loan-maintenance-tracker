@@ -5,21 +5,21 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 1. Equipment Creation
 
 ### AC-EQ-01: Add Equipment Successfully
-**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-04
+**Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04, BR-EQ-01
 
-- **Given:** An authorized Laboratory Manager provides all required equipment information with a unique Equipment ID.
+- **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
-- **Then:** The system creates the equipment record and assigns it the Available status.
+- **Then:** The system creates the equipment record with a unique Equipment ID and assigns it the Available status. (ID generation method: pending team decision OD-EQ-01.)
 
 ### AC-EQ-02: Reject Duplicate Equipment ID
-**Related Requirements:** SR-EQ-03, SR-EQ-05
+**Related Requirements:** SR-EQ-03, SR-EQ-05, BR-EQ-01
 
-- **Given:** An equipment record with the same Equipment ID already exists.
-- **When:** An authorized Laboratory Manager attempts to create another record using that ID.
-- **Then:** The system rejects the operation and displays an appropriate error message.
+- **Given:** An equipment record with a particular Equipment ID already exists.
+- **When:** A record with the same Equipment ID is submitted for creation.
+- **Then:** The system rejects the operation, creates no duplicate record and reports an appropriate error.
 
 ### AC-EQ-03: Reject Duplicate Serial Number
-**Related Requirements:** SR-EQ-06, SR-EQ-24, BR-11
+**Related Requirements:** SR-EQ-06, SR-EQ-24, BR-EQ-02
 
 - **Given:** An equipment record already has a particular Serial Number.
 - **When:** A Laboratory Manager attempts to register another equipment item using the same Serial Number.
@@ -81,7 +81,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 ## 4. Equipment Status Management
 
 ### AC-EQ-11: Reject Invalid Status Transition
-**Related Requirements:** SR-EQ-20, SR-EQ-23, BR-08
+**Related Requirements:** SR-EQ-20, SR-EQ-23, BR-06
 
 - **Given:** An equipment item has a current status.
 - **When:** A user attempts a status transition that is not defined as valid.
@@ -96,47 +96,95 @@ This document defines testable acceptance criteria for the Equipment Management 
 
 ## 5. Equipment Retirement
 
-### AC-EQ-13: Retire Equipment Successfully
-**Related Requirements:** UR-EQ-08, SR-EQ-17
+### AC-EQ-13: Retire Available Equipment Successfully
+**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-28
 
-- **Given:** An equipment item is not associated with an active loan and the Laboratory Manager is authorized.
+- **Given:** An equipment item has Available status and the user is an authorized Laboratory Manager.
 - **When:** The Laboratory Manager retires the equipment.
 - **Then:** The system changes its status to Retired and preserves its record.
 
 ### AC-EQ-14: Prevent Retirement with Active Loan
-**Related Requirements:** SR-EQ-18, BR-12
+**Related Requirements:** SR-EQ-18, BR-13
 
-- **Given:** An equipment item has an active loan.
+- **Given:** An equipment item has Loaned status or an active loan.
 - **When:** A Laboratory Manager attempts to retire it.
 - **Then:** The system rejects the operation and keeps the equipment status unchanged.
 
 ### AC-EQ-15: Prevent Permanent Deletion with Maintenance History
-**Related Requirements:** SR-EQ-25, BR-13
+**Related Requirements:** SR-EQ-25, BR-EQ-03
 
 - **Given:** An equipment item has maintenance history.
 - **When:** A user attempts to permanently delete the equipment record.
 - **Then:** The system rejects the operation and preserves the equipment and maintenance records.
 
+### AC-EQ-18: Retire Unrepairable Equipment from Maintenance
+**Related Requirements:** UR-EQ-08, SR-EQ-17, SR-EQ-27, BR-13
+
+- **Given:** An equipment item has Maintenance status with an open maintenance record and the user is an authorized Laboratory Manager.
+- **When:** The Laboratory Manager retires the equipment.
+- **Then:** The system changes its status to Retired and closes the open maintenance record with the outcome ClosedRetired.
+
+### AC-EQ-19: Reject Retirement by Unauthorized Roles
+**Related Requirements:** SR-EQ-17, SR-EQ-21, BR-07
+
+- **Given:** An equipment item has Available or Maintenance status.
+- **When:** A Borrower or Maintenance Technician attempts to retire it.
+- **Then:** The system rejects the operation and keeps the equipment status unchanged.
+
+### AC-EQ-20: Reject Status Change of Retired Equipment
+**Related Requirements:** SR-EQ-20, SR-EQ-19
+
+- **Given:** An equipment item has Retired status.
+- **When:** Any user attempts to change its status or borrow it.
+- **Then:** The system rejects the operation and the status remains Retired.
+
 ## 6. Role-Based Access Control
 
 ### AC-EQ-16: Prevent Unauthorized Equipment Changes
-**Related Requirements:** SR-EQ-21, BR-07, BR-14, BR-15, BR-16
+**Related Requirements:** SR-EQ-21, BR-07, BR-EQ-05, BR-EQ-06, BR-EQ-07
 
 - **Given:** A Borrower attempts to perform an operation restricted to authorized roles.
 - **When:** The Borrower attempts to add, update, retire, or directly change an equipment status.
 - **Then:** The system rejects the operation and displays an appropriate permission error.
 
 ### AC-EQ-17: Reject Invalid Equipment Categories
+**Related Requirements:** SR-EQ-26, BR-EQ-04
 
-**Given** an equipment record is being created or updated,
+- **Given:** An equipment record is being created or updated.
+- **When:** The selected category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02).
+- **Then:** The system rejects the operation and displays an appropriate error message.
 
-**When** the selected category is not in the predefined category list,
+## 7. Automatic Status Transitions (D1, D2)
 
-**Then** the system must reject the operation and display an appropriate error message.
+### AC-EQ-21: Damaged Return Sets Equipment to Maintenance
+**Related Requirements:** SR-EQ-29, BR-11, BR-08
 
-**Related Requirements:** SR-EQ-26
+- **Given:** An equipment item has Loaned status with an active loan.
+- **When:** The Laboratory Manager confirms the return with condition Damaged.
+- **Then:** The system, in one atomic transaction, closes the loan, creates an Open maintenance record with origin Damaged Return and sets the equipment status to Maintenance. The Laboratory Manager does not create the maintenance record manually.
 
-## 7. Acceptance Criteria Summary
+### AC-EQ-22: Damaged Return Is Atomic
+**Related Requirements:** SR-EQ-29, BR-08
+
+- **Given:** A Damaged return is being confirmed.
+- **When:** Any step (closing the loan, creating the maintenance record or changing the equipment status) fails.
+- **Then:** The system applies none of the changes, and the loan, maintenance records and equipment status remain unchanged.
+
+### AC-EQ-23: Ready-for-Use Confirmation Sets Equipment to Available
+**Related Requirements:** SR-EQ-30, BR-12, BR-08
+
+- **Given:** An equipment item has Maintenance status with an open maintenance record.
+- **When:** The Maintenance Technician confirms the equipment is ready for use.
+- **Then:** The system, in one atomic transaction, completes the maintenance record and sets the equipment status to Available.
+
+### AC-EQ-24: Reject Manual Available Change by Technician
+**Related Requirements:** SR-EQ-30, SR-EQ-21, BR-07, BR-EQ-07
+
+- **Given:** An equipment item has Maintenance status.
+- **When:** A Maintenance Technician attempts to set it to Available as an independent manual status edit, without the ready-for-use confirmation.
+- **Then:** The system rejects the operation and the status remains Maintenance.
+
+## 8. Acceptance Criteria Summary
 
 | Category | Acceptance Criteria |
 |---|---|
@@ -144,10 +192,16 @@ This document defines testable acceptance criteria for the Equipment Management 
 | Viewing and Searching | AC-EQ-05 to AC-EQ-08 |
 | Updating | AC-EQ-09 to AC-EQ-10 |
 | Status Management | AC-EQ-11 to AC-EQ-12 |
-| Retirement | AC-EQ-13 to AC-EQ-15 |
+| Retirement | AC-EQ-13 to AC-EQ-15, AC-EQ-18 to AC-EQ-20 |
 | Access Control | AC-EQ-16 |
+| Category Validation | AC-EQ-17 |
+| Automatic Status Transitions | AC-EQ-21 to AC-EQ-24 |
 
 All acceptance criteria must produce a verifiable pass or fail result during testing.
+
+
+
+
 
 ---
 
