@@ -21,8 +21,12 @@ classDiagram
         +String equipmentId
         +String name
         +EquipmentCategory category
+        +String description
         +EquipmentStatus status
         +String location
+        +String serialNumber
+        +DateTime createdAt
+        +DateTime updatedAt
     }
 
     class Loan {
@@ -53,9 +57,16 @@ classDiagram
     class MaintenanceRecord {
         +String maintenanceId
         +String equipmentId
-        +String sourceLoanId
+        +String description
         +MaintenanceStatus status
-        +String origin
+        +MaintenanceOrigin origin
+        +String loanId
+        +String technicianId
+        +DateTime startDate
+        +DateTime completionDate
+        +String notes
+        +DateTime createdAt
+        +DateTime updatedAt
     }
 
     User "1" --> "0..*" Loan : borrows
@@ -65,6 +76,7 @@ classDiagram
     Equipment "1" --> "0..*" MaintenanceRecord : has
     Loan "0..1" --> "0..1" MaintenanceRecord : triggers on Damaged return (D1)
 ```
+**Note:** Equipment attributes follow `docs/requirements/equipment-attributes.md` and MaintenanceRecord attributes follow `docs/requirements/maintenance-attributes.md`. The Equipment ID generation method and the equipment category list are pending team decisions (OD-EQ-01, OD-EQ-02).
 
 ## 2. Equipment Lifecycle State Diagram
 
