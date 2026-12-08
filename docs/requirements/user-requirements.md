@@ -27,7 +27,7 @@ This document defines the user requirements for the Equipment Management module 
 |---|---|
 | UR-EQ-10 | As a Maintenance Technician, I want to view equipment assigned for maintenance so that I can identify items requiring repair or inspection. |
 | UR-EQ-11 | As a Maintenance Technician, I want to view equipment details so that I can understand which item requires maintenance. |
-| UR-EQ-12 | As a Maintenance Technician, I want to create and update maintenance records and confirm that equipment is ready for use so that the equipment becomes available again. |
+| UR-EQ-12 | As a Maintenance Technician, I want to view the current status of equipment so that I can tell whether it is available, loaned, under maintenance or retired. |
 
 ## 4. Notes
 
