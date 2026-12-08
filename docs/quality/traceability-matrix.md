@@ -2,7 +2,7 @@
 
 **Project:** Equipment Loan and Maintenance Tracker  
 **Task:** QA-09 — Traceability Matrix and Evidence Index  
-**Owner:** Member 4 — Integration and Quality Lead  
+**Owner:** Fatma Alsaghir — Integration and Quality Lead  
 **Status:** In Progress  
 **Last Updated:** 2026-12-08
 
