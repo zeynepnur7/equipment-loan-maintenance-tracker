@@ -30,8 +30,12 @@ public final class EquipmentStatusTransitions {
     }
 
     public static boolean isValid(EquipmentStatus from, EquipmentStatus to) {
+        if (from == null || to == null) {
+            throw new IllegalArgumentException("Equipment status must not be null");
+        }
         return ALLOWED.get(from).contains(to);
     }
+
     public static void validate(EquipmentStatus from, EquipmentStatus to) {
         if (!isValid(from, to)) {
             throw new InvalidStatusTransitionException(from, to);
