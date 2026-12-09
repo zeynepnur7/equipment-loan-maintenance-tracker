@@ -2,8 +2,6 @@
 
 **Project:** Equipment Loan and Maintenance Tracker  
 **Document:** SRS Requirements Register  
-**Version:** 0.1  
-**Status:** Draft – Not yet validated  
 **Owner:** Fatma Alsaghir – Integration and Quality Lead  
 **Baseline:** Project Plan v2.0 DRAFT
 
