@@ -11,7 +11,7 @@ This document defines the lifecycle statuses of equipment items and the valid tr
 | Maintenance | Equipment is undergoing maintenance and cannot be borrowed. |
 | Retired | Equipment is permanently withdrawn from use and cannot be borrowed. |
 
-## 2. Valid Status Transitions
+## 2. Valid Status Transitions (EQ-08)
 
 | ID | Current Status | New Status | Trigger / Condition | Performed By | Rules | Requirements |
 |---|---|---|---|---|---|---|
@@ -23,6 +23,9 @@ This document defines the lifecycle statuses of equipment items and the valid tr
 | T-06 | Available | Retired | The Laboratory Manager retires the equipment (D3). | Laboratory Manager | BR-13 | SR-EQ-17 |
 | T-07 | Maintenance | Retired | The Laboratory Manager retires unrepairable equipment (D3). Any open maintenance record is closed with outcome ClosedRetired. | Laboratory Manager | BR-13 | SR-EQ-17, SR-EQ-27 |
 
+**Related cards:**
+- **EQ-08 (KAN-44):** this table is the equipment state-transition table (plan section 5.2). It is consistent with the Equipment Lifecycle State Diagram in `docs/requirements/loan-diagrams.md`. Related: SR-EQ-20, SR-EQ-29, SR-EQ-30, AC-EQ-11, AC-EQ-21 to AC-EQ-24.
+- **EQ-07 (KAN-43):** retirement of unrepairable equipment (D3) is covered by transitions T-06 and T-07. Related: UR-EQ-07, UR-EQ-08, SR-EQ-17, SR-EQ-18, SR-EQ-27, SR-EQ-28, BR-13, BR-EQ-03, AC-EQ-13 to AC-EQ-15 and AC-EQ-18 to AC-EQ-20.
 
 ## 3. Invalid Status Transitions
 
