@@ -32,4 +32,9 @@ public final class EquipmentStatusTransitions {
     public static boolean isValid(EquipmentStatus from, EquipmentStatus to) {
         return ALLOWED.get(from).contains(to);
     }
+    public static void validate(EquipmentStatus from, EquipmentStatus to) {
+        if (!isValid(from, to)) {
+            throw new InvalidStatusTransitionException(from, to);
+        }
+    }
 }

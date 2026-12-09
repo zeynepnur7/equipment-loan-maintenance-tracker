@@ -5,6 +5,8 @@ import static com.equipmenttracker.equipment.EquipmentStatus.LOANED;
 import static com.equipmenttracker.equipment.EquipmentStatus.MAINTENANCE;
 import static com.equipmenttracker.equipment.EquipmentStatus.RETIRED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Set;
 
@@ -65,5 +67,26 @@ class EquipmentStatusTransitionsTest {
     @Test
     void loanedEquipmentCannotBeRetiredDirectly() {
         assertThat(EquipmentStatusTransitions.isValid(LOANED, RETIRED)).isFalse();
+    }
+        @Test
+    void invalidTransitionIsRejectedWithClearMessage() {
+        assertThatThrownBy(() -> EquipmentStatusTransitions.validate(LOANED, RETIRED))
+                .isInstanceOf(InvalidStatusTransitionException.class)
+                .hasMessageContaining("LOANED")
+                .hasMessageContaining("RETIRED");
+    }
+
+    @Test
+    void validTransitionDoesNotThrow() {
+        assertThatCode(() -> EquipmentStatusTransitions.validate(AVAILABLE, LOANED))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void nullStatusIsRejected() {
+        assertThatThrownBy(() -> EquipmentStatusTransitions.isValid(null, AVAILABLE))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> EquipmentStatusTransitions.isValid(AVAILABLE, null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
