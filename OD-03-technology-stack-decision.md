@@ -1,7 +1,6 @@
 # OD-03 — Technology Stack Decision
 
 **Decision ID:** OD-03  
-**Status:** Proposed — pending team confirmation
 
 ## Decision
 
@@ -26,5 +25,3 @@ The existing Java, Spring Boot, PostgreSQL, Maven and GitHub Actions setup will 
 - The frontend communicates with Spring Boot through REST endpoints.
 - Backend and frontend can be developed independently against agreed API contracts.
 - The architecture diagram may need updating to identify React explicitly.
-
-**Approval:** Pending team confirmation.
