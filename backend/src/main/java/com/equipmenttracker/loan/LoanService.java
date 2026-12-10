@@ -2,6 +2,7 @@ package com.equipmenttracker.loan;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.EquipmentStatusTransitions;
+import java.time.Clock;
 import java.time.LocalDate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -11,12 +12,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LoanService {
 
+    private static final String ACTIVE_LOAN_INDEX = "uq_active_loan_per_equipment";
+
     private final LoanRepository loanRepository;
     private final EquipmentGateway equipmentGateway;
+    private final Clock clock;
 
-    public LoanService(LoanRepository loanRepository, EquipmentGateway equipmentGateway) {
+    public LoanService(
+            LoanRepository loanRepository,
+            EquipmentGateway equipmentGateway,
+            Clock clock) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
+        this.clock = clock;
     }
 
     @Transactional
@@ -46,20 +54,34 @@ public class LoanService {
         Loan loan = new Loan(
                 request.equipmentId(),
                 borrowerId,
-                LocalDate.now(),
+                LocalDate.now(clock),
                 request.dueDate());
 
         Loan saved;
         try {
             saved = loanRepository.saveAndFlush(loan);
         } catch (DataIntegrityViolationException ex) {
-            throw new LoanException(
-                    HttpStatus.CONFLICT,
-                    "ALREADY_LOANED",
-                    "Equipment already has an active loan.");
+            if (isActiveLoanConstraintViolation(ex)) {
+                throw new LoanException(
+                        HttpStatus.CONFLICT,
+                        "ALREADY_LOANED",
+                        "Equipment already has an active loan.");
+            }
+            throw ex;
         }
 
         equipmentGateway.updateStatus(request.equipmentId(), EquipmentStatus.LOANED);
         return LoanResponse.from(saved);
+    }
+
+    private boolean isActiveLoanConstraintViolation(DataIntegrityViolationException ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause.getMessage() != null && cause.getMessage().contains(ACTIVE_LOAN_INDEX)) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 }
