@@ -1,0 +1,16 @@
+com\equipmenttracker\loan\LoanStatus.class
+com\equipmenttracker\equipment\InvalidStatusTransitionException.class
+com\equipmenttracker\loan\CreateLoanRequest.class
+com\equipmenttracker\loan\Loan.class
+com\equipmenttracker\loan\LoanExceptionHandler$ErrorResponse.class
+com\equipmenttracker\EquipmentTrackerApplication.class
+com\equipmenttracker\loan\LoanController.class
+com\equipmenttracker\loan\LoanExceptionHandler.class
+com\equipmenttracker\loan\LoanResponse.class
+com\equipmenttracker\loan\InMemoryEquipmentGateway.class
+com\equipmenttracker\loan\LoanRepository.class
+com\equipmenttracker\equipment\EquipmentStatus.class
+com\equipmenttracker\loan\EquipmentGateway.class
+com\equipmenttracker\equipment\EquipmentStatusTransitions.class
+com\equipmenttracker\loan\LoanService.class
+com\equipmenttracker\loan\LoanException.class
