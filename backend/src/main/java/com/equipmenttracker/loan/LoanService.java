@@ -62,4 +62,12 @@ public class LoanService {
         equipmentGateway.updateStatus(request.equipmentId(), EquipmentStatus.LOANED);
         return LoanResponse.from(saved);
     }
+    @Transactional
+    public LoanResponse createLoan(
+            String borrowerId,
+            String userRole,
+            UserCategory userCategory,
+            CreateLoanRequest request) {
+        return createLoan(borrowerId, userRole, request);
+    }
 }
