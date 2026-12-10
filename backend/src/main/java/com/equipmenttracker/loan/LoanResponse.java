@@ -1,0 +1,23 @@
+package com.equipmenttracker.loan;
+
+import java.time.LocalDate;
+
+public record LoanResponse(
+        String loanId,
+        String equipmentId,
+        String borrowerId,
+        LocalDate loanDate,
+        LocalDate dueDate,
+        LoanStatus status
+) {
+    public static LoanResponse from(Loan loan) {
+        return new LoanResponse(
+                loan.getLoanId(),
+                loan.getEquipmentId(),
+                loan.getBorrowerId(),
+                loan.getLoanDate(),
+                loan.getDueDate(),
+                loan.getStatus()
+        );
+    }
+}

@@ -1,0 +1,131 @@
+package com.equipmenttracker.loan;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "loans")
+public class Loan {
+
+    @Id
+    @Column(name = "loan_id", nullable = false, updatable = false)
+    private String loanId;
+
+    @Column(name = "equipment_id", nullable = false)
+    private String equipmentId;
+
+    @Column(name = "borrower_id", nullable = false)
+    private String borrowerId;
+
+    @Column(name = "loan_date", nullable = false)
+    private LocalDate loanDate;
+
+    @Column(name = "due_date", nullable = false)
+    private LocalDate dueDate;
+
+    @Column(name = "return_date")
+    private LocalDate returnDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private LoanStatus status;
+
+    @Column(name = "renewed", nullable = false)
+    private boolean renewed;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    protected Loan() {
+    }
+
+    public Loan(String equipmentId, String borrowerId, LocalDate loanDate, LocalDate dueDate) {
+        this.loanId = UUID.randomUUID().toString();
+        this.equipmentId = equipmentId;
+        this.borrowerId = borrowerId;
+        this.loanDate = loanDate;
+        this.dueDate = dueDate;
+        this.status = LoanStatus.ACTIVE;
+        this.renewed = false;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public String getLoanId() {
+        return loanId;
+    }
+
+    public String getEquipmentId() {
+        return equipmentId;
+    }
+
+    public String getBorrowerId() {
+        return borrowerId;
+    }
+
+    public LocalDate getLoanDate() {
+        return loanDate;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
+    }
+
+    public LocalDate getReturnDate() {
+        return returnDate;
+    }
+
+    public void setReturnDate(LocalDate returnDate) {
+        this.returnDate = returnDate;
+    }
+
+    public LoanStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(LoanStatus status) {
+        this.status = status;
+    }
+
+    public boolean isRenewed() {
+        return renewed;
+    }
+
+    public void setRenewed(boolean renewed) {
+        this.renewed = renewed;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+}
