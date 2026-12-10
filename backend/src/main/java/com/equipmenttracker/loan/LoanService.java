@@ -2,6 +2,7 @@ package com.equipmenttracker.loan;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.EquipmentStatusTransitions;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Set;
@@ -15,13 +16,19 @@ public class LoanService {
 
     private static final Set<LoanStatus> ACTIVE_LOAN_STATUSES =
             EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED);
+    private static final String ACTIVE_LOAN_INDEX = "uq_active_loan_per_equipment";
 
     private final LoanRepository loanRepository;
     private final EquipmentGateway equipmentGateway;
+    private final Clock clock;
 
-    public LoanService(LoanRepository loanRepository, EquipmentGateway equipmentGateway) {
+    public LoanService(
+            LoanRepository loanRepository,
+            EquipmentGateway equipmentGateway,
+            Clock clock) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
+        this.clock = clock;
     }
 
     @Transactional
@@ -36,7 +43,7 @@ public class LoanService {
             UserCategory userCategory,
             CreateLoanRequest request) {
         validateBorrowerRole(userRole);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         validateDueDate(today, request.dueDate(), userCategory);
         validateBorrowingLimit(borrowerId, userCategory);
 
@@ -65,10 +72,13 @@ public class LoanService {
         try {
             saved = loanRepository.saveAndFlush(loan);
         } catch (DataIntegrityViolationException ex) {
-            throw new LoanException(
-                    HttpStatus.CONFLICT,
-                    "ALREADY_LOANED",
-                    "Equipment already has an active loan.");
+            if (isActiveLoanConstraintViolation(ex)) {
+                throw new LoanException(
+                        HttpStatus.CONFLICT,
+                        "ALREADY_LOANED",
+                        "Equipment already has an active loan.");
+            }
+            throw ex;
         }
 
         equipmentGateway.updateStatus(request.equipmentId(), EquipmentStatus.LOANED);
@@ -110,5 +120,16 @@ public class LoanService {
                     "Borrower has reached the maximum active loan limit of "
                             + category.getMaxActiveLoans() + " for " + category + ".");
         }
+    }
+
+    private boolean isActiveLoanConstraintViolation(DataIntegrityViolationException ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause.getMessage() != null && cause.getMessage().contains(ACTIVE_LOAN_INDEX)) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 }

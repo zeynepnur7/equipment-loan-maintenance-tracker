@@ -20,7 +20,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 
 @SpringBootTest
-@Sql(scripts = "/db/loan-schema.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
 class LoanConcurrencyIT {
 
     @DynamicPropertySource
@@ -48,6 +47,20 @@ class LoanConcurrencyIT {
     void setUp() {
         jdbcTemplate.execute("DELETE FROM loans");
         equipmentGateway.clear();
+    }
+
+    @Test
+    void partialUniqueIndex_rejectsSecondActiveLoanRowDirectly() {
+        String equipmentId = "EQ-INDEX-TEST";
+        LocalDate today = LocalDate.now();
+        Loan first = new Loan(equipmentId, "BORROWER-1", today, today.plusDays(7));
+        Loan second = new Loan(equipmentId, "BORROWER-2", today, today.plusDays(7));
+
+        loanRepository.saveAndFlush(first);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> loanRepository.saveAndFlush(second))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasStackTraceContaining("uq_active_loan_per_equipment");
     }
 
     @Test

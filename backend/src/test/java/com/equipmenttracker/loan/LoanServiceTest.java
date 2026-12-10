@@ -8,6 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
+
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -32,6 +35,9 @@ class LoanServiceTest {
 
     @InjectMocks
     private LoanService loanService;
+
+    @Spy
+    private Clock clock = Clock.systemDefaultZone();
 
     @Test
     void createLoan_succeedsForBorrowerWithAvailableEquipment() {
@@ -108,5 +114,19 @@ class LoanServiceTest {
                 });
 
         verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void createLoan_rethrowsUnrelatedDataIntegrityViolation() {
+        String equipmentId = "EQ-004";
+        CreateLoanRequest request = new CreateLoanRequest(equipmentId, LocalDate.now().plusDays(7));
+
+        when(equipmentGateway.findStatusById(equipmentId))
+                .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(loanRepository.saveAndFlush(any(Loan.class)))
+                .thenThrow(new DataIntegrityViolationException("null value in column due_date"));
+
+        assertThatThrownBy(() -> loanService.createLoan("USER-1", "BORROWER", request))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
