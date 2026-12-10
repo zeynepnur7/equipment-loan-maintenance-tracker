@@ -49,6 +49,8 @@ class LoanConcurrencyIT {
         equipmentGateway.clear();
     }
 
+
+
     @Test
     void partialUniqueIndex_rejectsSecondActiveLoanRowDirectly() {
         String equipmentId = "EQ-INDEX-TEST";
@@ -126,5 +128,24 @@ class LoanConcurrencyIT {
                 doneLatch.countDown();
             }
         };
+    }
+    @Test
+    void countByBorrowerIdAndStatusIn_countsActiveAndReturnRequestedOnly() {
+        LocalDate today = LocalDate.now();
+        Loan active = new Loan("EQ-CNT-1", "BORROWER-CNT", today, today.plusDays(7));
+        Loan returnReq = new Loan("EQ-CNT-2", "BORROWER-CNT", today, today.plusDays(7));
+        returnReq.setStatus(LoanStatus.RETURN_REQUESTED);
+        Loan returned = new Loan("EQ-CNT-3", "BORROWER-CNT", today, today.plusDays(7));
+        returned.setStatus(LoanStatus.RETURNED);
+
+        loanRepository.saveAndFlush(active);
+        loanRepository.saveAndFlush(returnReq);
+        loanRepository.saveAndFlush(returned);
+
+        long count = loanRepository.countByBorrowerIdAndStatusIn(
+                "BORROWER-CNT",
+                java.util.EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED));
+
+        assertThat(count).isEqualTo(2L);
     }
 }

@@ -23,9 +23,8 @@ public class LoanController {
     public ResponseEntity<LoanResponse> createLoan(
             @RequestHeader("X-User-Id") String userId,
             @RequestHeader("X-User-Role") String userRole,
-            @RequestHeader(value = "X-User-Category", defaultValue = "STUDENT") UserCategory userCategory,
             @Valid @RequestBody CreateLoanRequest request) {
-        LoanResponse response = loanService.createLoan(userId, userRole, userCategory, request);
+        LoanResponse response = loanService.createLoan(userId, userRole, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }

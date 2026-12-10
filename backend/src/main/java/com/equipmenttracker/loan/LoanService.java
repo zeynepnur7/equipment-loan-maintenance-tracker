@@ -14,39 +14,32 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LoanService {
 
+    private static final String ACTIVE_LOAN_INDEX = "uq_active_loan_per_equipment";
     private static final Set<LoanStatus> ACTIVE_LOAN_STATUSES =
             EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED);
-    private static final String ACTIVE_LOAN_INDEX = "uq_active_loan_per_equipment";
 
     private final LoanRepository loanRepository;
     private final EquipmentGateway equipmentGateway;
+    private final UserCategoryGateway userCategoryGateway;
     private final Clock clock;
 
     public LoanService(
             LoanRepository loanRepository,
             EquipmentGateway equipmentGateway,
+            UserCategoryGateway userCategoryGateway,
             Clock clock) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
+        this.userCategoryGateway = userCategoryGateway;
         this.clock = clock;
     }
 
     @Transactional
     public LoanResponse createLoan(String borrowerId, String userRole, CreateLoanRequest request) {
-        return createLoan(borrowerId, userRole, UserCategory.STUDENT, request);
-    }
-
-    @Transactional
-    public LoanResponse createLoan(
-            String borrowerId,
-            String userRole,
-            UserCategory userCategory,
-            CreateLoanRequest request) {
+        // DT-01 Step 1: Role
         validateBorrowerRole(userRole);
-        LocalDate today = LocalDate.now(clock);
-        validateDueDate(today, request.dueDate(), userCategory);
-        validateBorrowingLimit(borrowerId, userCategory);
 
+        // DT-01 Step 2: Equipment lookup & availability
         EquipmentStatus currentStatus = equipmentGateway.findStatusById(request.equipmentId())
                 .orElseThrow(() -> new LoanException(
                         HttpStatus.NOT_FOUND,
@@ -61,6 +54,14 @@ public class LoanService {
         }
 
         EquipmentStatusTransitions.validate(currentStatus, EquipmentStatus.LOANED);
+
+        // DT-01 Step 3: Borrowing limit (category resolved server-side)
+        UserCategory userCategory = userCategoryGateway.findCategoryByUserId(borrowerId);
+        validateBorrowingLimit(borrowerId, userCategory);
+
+        // DT-01 Step 4: Due date
+        LocalDate today = LocalDate.now(clock);
+        validateDueDate(today, request.dueDate(), userCategory);
 
         Loan loan = new Loan(
                 request.equipmentId(),
@@ -94,6 +95,17 @@ public class LoanService {
         }
     }
 
+    private void validateBorrowingLimit(String borrowerId, UserCategory category) {
+        long activeCount = loanRepository.countByBorrowerIdAndStatusIn(borrowerId, ACTIVE_LOAN_STATUSES);
+        if (activeCount >= category.getMaxActiveLoans()) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "LIMIT_REACHED",
+                    "Borrower has reached the maximum active loan limit of "
+                            + category.getMaxActiveLoans() + " for " + category + ".");
+        }
+    }
+
     private void validateDueDate(LocalDate loanDate, LocalDate dueDate, UserCategory category) {
         if (dueDate == null || !dueDate.isAfter(loanDate)) {
             throw new LoanException(
@@ -108,17 +120,6 @@ public class LoanService {
                     "INVALID_DUE_DATE",
                     "Due date exceeds maximum allowed duration of " + category.getMaxLoanDays()
                             + " days for " + category + ".");
-        }
-    }
-
-    private void validateBorrowingLimit(String borrowerId, UserCategory category) {
-        long activeCount = loanRepository.countByBorrowerIdAndStatusIn(borrowerId, ACTIVE_LOAN_STATUSES);
-        if (activeCount >= category.getMaxActiveLoans()) {
-            throw new LoanException(
-                    HttpStatus.CONFLICT,
-                    "LIMIT_REACHED",
-                    "Borrower has reached the maximum active loan limit of "
-                            + category.getMaxActiveLoans() + " for " + category + ".");
         }
     }
 

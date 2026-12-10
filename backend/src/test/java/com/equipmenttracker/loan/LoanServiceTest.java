@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -33,11 +32,14 @@ class LoanServiceTest {
     @Mock
     private EquipmentGateway equipmentGateway;
 
-    @InjectMocks
-    private LoanService loanService;
+    @Mock
+    private UserCategoryGateway userCategoryGateway;
 
     @Spy
     private Clock clock = Clock.systemDefaultZone();
+
+    @InjectMocks
+    private LoanService loanService;
 
     @Test
     void createLoan_succeedsForBorrowerWithAvailableEquipment() {
@@ -47,6 +49,8 @@ class LoanServiceTest {
 
         when(equipmentGateway.findStatusById(equipmentId))
                 .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("USER-1"))
+                .thenReturn(UserCategory.STUDENT);
         when(loanRepository.saveAndFlush(any(Loan.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -102,6 +106,8 @@ class LoanServiceTest {
 
         when(equipmentGateway.findStatusById(equipmentId))
                 .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("USER-1"))
+                .thenReturn(UserCategory.STUDENT);
         when(loanRepository.saveAndFlush(any(Loan.class)))
                 .thenThrow(new DataIntegrityViolationException("uq_active_loan_per_equipment"));
 
@@ -123,6 +129,8 @@ class LoanServiceTest {
 
         when(equipmentGateway.findStatusById(equipmentId))
                 .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("USER-1"))
+                .thenReturn(UserCategory.STUDENT);
         when(loanRepository.saveAndFlush(any(Loan.class)))
                 .thenThrow(new DataIntegrityViolationException("null value in column due_date"));
 
