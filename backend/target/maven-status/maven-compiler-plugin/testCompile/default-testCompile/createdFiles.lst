@@ -1,5 +1,0 @@
-com\equipmenttracker\EquipmentTrackerApplicationTests.class
-com\equipmenttracker\loan\LoanServiceTest.class
-com\equipmenttracker\loan\LoanConcurrencyIT.class
-com\equipmenttracker\PostgresConnectionIT.class
-com\equipmenttracker\equipment\EquipmentStatusTransitionsTest.class
