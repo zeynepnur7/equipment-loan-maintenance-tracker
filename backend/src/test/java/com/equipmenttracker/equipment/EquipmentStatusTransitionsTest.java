@@ -89,4 +89,11 @@ class EquipmentStatusTransitionsTest {
         assertThatThrownBy(() -> EquipmentStatusTransitions.isValid(AVAILABLE, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+        @Test
+    void validateRejectsNullStatus() {
+        assertThatThrownBy(() -> EquipmentStatusTransitions.validate(null, AVAILABLE))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> EquipmentStatusTransitions.validate(AVAILABLE, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }
