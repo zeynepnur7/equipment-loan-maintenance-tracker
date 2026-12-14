@@ -1,0 +1,73 @@
+package com.equipmenttracker.equipment.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+
+/**
+ * EQ-10: Equipment creation (AC-EQ-01, AC-EQ-04; SR-EQ-02, SR-EQ-06).
+ */
+@ExtendWith(MockitoExtension.class)
+class EquipmentServiceTest {
+
+    @Mock
+    private EquipmentRepository repository;
+
+    @InjectMocks
+    private EquipmentService service;
+
+    private static CreateEquipmentRequest request(String name, String category, String location) {
+        return new CreateEquipmentRequest("EQ-001", name, category, location, null, "SN-001");
+    }
+
+    @Test
+    void createSavesEquipmentWithGivenFields() { // AC-EQ-01
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment created = service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2"));
+
+        assertThat(created.getEquipmentId()).isEqualTo("EQ-001");
+        assertThat(created.getName()).isEqualTo("Arduino Uno Kit");
+        assertThat(created.getCategory()).isEqualTo("Electronics");
+        assertThat(created.getLocation()).isEqualTo("Laboratory 2");
+        assertThat(created.getSerialNumber()).isEqualTo("SN-001");
+        verify(repository).save(created);
+    }
+
+    static Stream<Arguments> missingRequiredFields() {
+        return Stream.of(
+                Arguments.of(request(null, "Electronics", "Laboratory 2"), "name"),
+                Arguments.of(request("  ", "Electronics", "Laboratory 2"), "name"),
+                Arguments.of(request("Arduino Uno Kit", null, "Laboratory 2"), "category"),
+                Arguments.of(request("Arduino Uno Kit", "  ", "Laboratory 2"), "category"),
+                Arguments.of(request("Arduino Uno Kit", "Electronics", null), "location"),
+                Arguments.of(request("Arduino Uno Kit", "Electronics", "  "), "location"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("missingRequiredFields")
+    void createRejectsMissingRequiredFields(CreateEquipmentRequest request, String field) { // AC-EQ-04
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(InvalidEquipmentException.class)
+                .hasMessageContaining(field);
+
+        verifyNoInteractions(repository);
+    }
+}
