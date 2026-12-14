@@ -15,6 +15,21 @@ public class EquipmentService {
     }
 
     public Equipment create(CreateEquipmentRequest request) {
-        throw new UnsupportedOperationException("not implemented yet");
+        requireText(request.name(), "name");
+        requireText(request.category(), "category");
+        requireText(request.location(), "location");
+
+        Equipment equipment = new Equipment(
+                request.equipmentId(), request.name(), request.category(), request.location());
+        equipment.setDescription(request.description());
+        equipment.setSerialNumber(request.serialNumber());
+        return repository.save(equipment);
+    }
+
+    private static void requireText(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new InvalidEquipmentException("Required field is missing: " + field);
+        }
     }
 }
+
