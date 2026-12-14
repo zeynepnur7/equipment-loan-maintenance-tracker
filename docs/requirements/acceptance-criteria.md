@@ -173,7 +173,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 ### AC-EQ-23: Ready-for-Use Confirmation Sets Equipment to Available
 **Related Requirements:** SR-EQ-30, BR-12, BR-08
 
-- **Given:** An equipment item has Maintenance status with an open maintenance record.
+- **Given:** An equipment item has Maintenance status and its maintenance record has InProgress status.
 - **When:** The Maintenance Technician confirms the equipment is ready for use.
 - **Then:** The system, in one atomic transaction, completes the maintenance record and sets the equipment status to Available.
 
