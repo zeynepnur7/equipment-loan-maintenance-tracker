@@ -62,6 +62,27 @@ class EquipmentServiceTest {
 
         verify(repository, never()).save(any());
     }
+        @Test
+    void createRejectsDuplicateSerialNumber() { // AC-EQ-03
+        when(repository.existsBySerialNumber("SN-001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2")))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("SN-001");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void createSkipsSerialNumberCheckWhenSerialNumberIsMissing() { // serial number is optional
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.create(new CreateEquipmentRequest(
+                "EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2", null, null));
+
+        verify(repository, never()).existsBySerialNumber(any());
+    }
+
 
     static Stream<Arguments> missingRequiredFields() {
         return Stream.of(
