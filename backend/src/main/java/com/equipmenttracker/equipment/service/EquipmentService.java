@@ -19,6 +19,11 @@ public class EquipmentService {
         requireText(request.category(), "category");
         requireText(request.location(), "location");
 
+        if (repository.existsById(request.equipmentId())) {
+            throw new DuplicateEquipmentException(
+                "Equipment ID already exists: " + request.equipmentId());
+        }
+
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
         equipment.setDescription(request.description());
