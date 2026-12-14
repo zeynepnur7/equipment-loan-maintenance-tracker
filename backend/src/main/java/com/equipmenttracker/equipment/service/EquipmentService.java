@@ -24,6 +24,13 @@ public class EquipmentService {
                 "Equipment ID already exists: " + request.equipmentId());
         }
 
+        String serialNumber = request.serialNumber();
+        if (serialNumber != null && !serialNumber.isBlank()
+                && repository.existsBySerialNumber(serialNumber)) {
+            throw new DuplicateEquipmentException(
+                    "Serial number already exists: " + serialNumber);
+        }
+
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
         equipment.setDescription(request.description());
