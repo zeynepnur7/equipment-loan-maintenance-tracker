@@ -3,6 +3,7 @@ package com.equipmenttracker.equipment.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import static org.mockito.Mockito.never;
 
 /**
  * EQ-10: Equipment creation (AC-EQ-01, AC-EQ-04; SR-EQ-02, SR-EQ-06).
@@ -49,6 +51,16 @@ class EquipmentServiceTest {
         assertThat(created.getLocation()).isEqualTo("Laboratory 2");
         assertThat(created.getSerialNumber()).isEqualTo("SN-001");
         verify(repository).save(created);
+    }
+        @Test
+    void createRejectsDuplicateEquipmentId() { // AC-EQ-02
+        when(repository.existsById("EQ-001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2")))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("EQ-001");
+
+        verify(repository, never()).save(any());
     }
 
     static Stream<Arguments> missingRequiredFields() {
