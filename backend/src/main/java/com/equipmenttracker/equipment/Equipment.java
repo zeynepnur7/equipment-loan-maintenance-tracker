@@ -56,12 +56,15 @@ public class Equipment {
 
     @PrePersist
     void onCreate() {
-        // red phase: not implemented yet
+        Instant now = Instant.now();
+        this.status = EquipmentStatus.AVAILABLE;
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     @PreUpdate
     void onUpdate() {
-        // red phase: not implemented yet
+        this.updatedAt = Instant.now();
     }
 
     public String getEquipmentId() { return equipmentId; }
