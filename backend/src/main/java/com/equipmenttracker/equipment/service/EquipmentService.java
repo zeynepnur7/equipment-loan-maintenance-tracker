@@ -5,6 +5,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 
 
@@ -24,7 +25,7 @@ public class EquipmentService {
     }
 
     public List<Equipment> listAvailable() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return repository.findByStatus(EquipmentStatus.AVAILABLE);
     }
 
     public Equipment create(CreateEquipmentRequest request) {
