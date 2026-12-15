@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,6 +24,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import static org.mockito.Mockito.never;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * EQ-10: Equipment creation (AC-EQ-01, AC-EQ-04; SR-EQ-02, SR-EQ-06).
@@ -100,6 +104,19 @@ class EquipmentServiceTest {
         assertThatThrownBy(() -> service.create(request))
                 .isInstanceOf(InvalidEquipmentException.class)
                 .hasMessageContaining(field);
+
+        verifyNoInteractions(repository);
+    }
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  "})
+    void createRejectsMissingEquipmentId(String equipmentId) { // SR-EQ-06
+        CreateEquipmentRequest request = new CreateEquipmentRequest(
+                equipmentId, "Arduino Uno Kit", "Electronics", "Laboratory 2", null, "SN-001");
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(InvalidEquipmentException.class)
+                .hasMessageContaining("equipmentId");
 
         verifyNoInteractions(repository);
     }
