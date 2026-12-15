@@ -17,6 +17,10 @@ public class EquipmentService {
         this.repository = repository;
     }
 
+    public Equipment getById(String equipmentId) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
@@ -33,6 +37,7 @@ public class EquipmentService {
             throw new DuplicateEquipmentException(
                     "Serial number already exists: " + serialNumber);
         }
+        
 
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
