@@ -24,10 +24,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
-import static org.mockito.Mockito.never;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.dao.DataIntegrityViolationException;
 
 /**
  * EQ-10: Equipment creation (AC-EQ-01, AC-EQ-04; SR-EQ-02, SR-EQ-06).
@@ -58,7 +54,8 @@ class EquipmentServiceTest {
         assertThat(created.getSerialNumber()).isEqualTo("SN-001");
         verify(repository).save(created);
     }
-        @Test
+
+    @Test
     void createRejectsDuplicateEquipmentId() { // AC-EQ-02
         when(repository.existsById("EQ-001")).thenReturn(true);
 
@@ -68,7 +65,8 @@ class EquipmentServiceTest {
 
         verify(repository, never()).save(any());
     }
-        @Test
+
+    @Test
     void createRejectsDuplicateSerialNumber() { // AC-EQ-03
         when(repository.existsBySerialNumber("SN-001")).thenReturn(true);
 
@@ -101,7 +99,7 @@ class EquipmentServiceTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  "})
+    @ValueSource(strings = { "  " })
     void createStoresBlankSerialNumberAsNull(String serialNumber) {
         when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -110,7 +108,6 @@ class EquipmentServiceTest {
 
         assertThat(created.getSerialNumber()).isNull();
     }
-
 
     static Stream<Arguments> missingRequiredFields() {
         return Stream.of(
@@ -131,9 +128,10 @@ class EquipmentServiceTest {
 
         verifyNoInteractions(repository);
     }
+
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  "})
+    @ValueSource(strings = { "  " })
     void createRejectsMissingEquipmentId(String equipmentId) { // SR-EQ-06
         CreateEquipmentRequest request = new CreateEquipmentRequest(
                 equipmentId, "Arduino Uno Kit", "Electronics", "Laboratory 2", null, "SN-001");
