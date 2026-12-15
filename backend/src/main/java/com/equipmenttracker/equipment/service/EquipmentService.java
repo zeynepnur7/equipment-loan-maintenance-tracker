@@ -25,9 +25,8 @@ public class EquipmentService {
                 "Equipment ID already exists: " + request.equipmentId());
         }
 
-        String serialNumber = request.serialNumber();
-        if (serialNumber != null && !serialNumber.isBlank()
-                && repository.existsBySerialNumber(serialNumber)) {
+        String serialNumber = normalizeBlankToNull(request.serialNumber());
+        if (serialNumber != null && repository.existsBySerialNumber(serialNumber)) {
             throw new DuplicateEquipmentException(
                     "Serial number already exists: " + serialNumber);
         }
@@ -35,7 +34,7 @@ public class EquipmentService {
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
         equipment.setDescription(request.description());
-        equipment.setSerialNumber(request.serialNumber());
+        equipment.setSerialNumber(serialNumber);
         return repository.save(equipment);
     }
 
@@ -43,6 +42,9 @@ public class EquipmentService {
         if (value == null || value.isBlank()) {
             throw new InvalidEquipmentException("Required field is missing: " + field);
         }
+    }
+    private static String normalizeBlankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value;
     }
 }
 
