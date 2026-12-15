@@ -18,7 +18,9 @@ public class EquipmentService {
     }
 
     public Equipment getById(String equipmentId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return repository.findById(equipmentId)
+                .orElseThrow(() -> new EquipmentNotFoundException(
+                        "Equipment not found: " + equipmentId));
     }
 
     public Equipment create(CreateEquipmentRequest request) {
@@ -37,7 +39,7 @@ public class EquipmentService {
             throw new DuplicateEquipmentException(
                     "Serial number already exists: " + serialNumber);
         }
-        
+
 
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
