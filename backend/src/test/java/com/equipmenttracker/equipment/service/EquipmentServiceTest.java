@@ -86,6 +86,18 @@ class EquipmentServiceTest {
 
         verify(repository, never()).existsBySerialNumber(any());
     }
+    
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  "})
+    void createStoresBlankSerialNumberAsNull(String serialNumber) {
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment created = service.create(new CreateEquipmentRequest(
+                "EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2", null, serialNumber));
+
+        assertThat(created.getSerialNumber()).isNull();
+    }
 
 
     static Stream<Arguments> missingRequiredFields() {
