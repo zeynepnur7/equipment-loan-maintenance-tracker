@@ -37,7 +37,18 @@ public class EquipmentService {
     }
 
     public List<Equipment> filter(EquipmentStatus status, String category) {
-        throw new UnsupportedOperationException("not implemented yet");
+        String categoryTerm = (category == null || category.isBlank()) ? null : category.trim();
+
+        if (status != null && categoryTerm != null) {
+            return repository.findByStatusAndCategoryIgnoreCase(status, categoryTerm);
+        }
+        if (status != null) {
+            return repository.findByStatus(status);
+        }
+        if (categoryTerm != null) {
+            return repository.findByCategoryIgnoreCase(categoryTerm);
+        }
+        return repository.findAll();
     }
 
     public Equipment create(CreateEquipmentRequest request) {
