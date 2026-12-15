@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
@@ -21,6 +22,9 @@ class EquipmentRepositoryTest {
 
     @Autowired
     private EquipmentRepository repository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private Equipment newEquipment(String id, String serial) {
         Equipment equipment = new Equipment(id, "Arduino Uno Kit", "Electronics", "Laboratory 2");
@@ -45,5 +49,31 @@ class EquipmentRepositoryTest {
 
         assertThatThrownBy(() -> repository.saveAndFlush(newEquipment("EQ-002", "SN-001")))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+
+
+    @Test
+    void findByStatusReturnsOnlyMatchingEquipment() { // AC-EQ-06
+        repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        repository.saveAndFlush(newEquipment("EQ-002", "SN-002"));
+        jdbcTemplate.update("update equipment set status = 'MAINTENANCE' where equipment_id = 'EQ-002'");
+
+        assertThat(repository.findByStatus(EquipmentStatus.AVAILABLE))
+                .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
+        assertThat(repository.findByStatus(EquipmentStatus.MAINTENANCE))
+                .extracting(Equipment::getEquipmentId).containsExactly("EQ-002");
+    }
+
+    @Test
+    void searchMatchesNameOrIdIgnoringCase() { // AC-EQ-07
+        repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        repository.saveAndFlush(
+                new Equipment("EQ-002", "Oscilloscope", "Measurement Instruments", "Laboratory 1"));
+
+        assertThat(repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase("ARDUINO", "ARDUINO"))
+                .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
+        assertThat(repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase("eq-002", "eq-002"))
+                .extracting(Equipment::getEquipmentId).containsExactly("EQ-002");
     }
 }
