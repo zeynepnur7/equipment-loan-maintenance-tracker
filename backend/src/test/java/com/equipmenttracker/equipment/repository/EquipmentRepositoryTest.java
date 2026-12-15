@@ -76,4 +76,18 @@ class EquipmentRepositoryTest {
         assertThat(repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase("eq-002", "eq-002"))
                 .extracting(Equipment::getEquipmentId).containsExactly("EQ-002");
     }
+
+    @Test
+    void filterQueriesIgnoreCaseAndCombineStatusWithCategory() { // AC-EQ-08
+        repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        repository.saveAndFlush(
+                new Equipment("EQ-002", "Oscilloscope", "Measurement Instruments", "Laboratory 1"));
+        repository.saveAndFlush(newEquipment("EQ-003", "SN-003"));
+        jdbcTemplate.update("update equipment set status = 'MAINTENANCE' where equipment_id = 'EQ-003'");
+
+        assertThat(repository.findByCategoryIgnoreCase("electronics"))
+                .extracting(Equipment::getEquipmentId).containsExactlyInAnyOrder("EQ-001", "EQ-003");
+        assertThat(repository.findByStatusAndCategoryIgnoreCase(EquipmentStatus.AVAILABLE, "ELECTRONICS"))
+                .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
+    }
 }
