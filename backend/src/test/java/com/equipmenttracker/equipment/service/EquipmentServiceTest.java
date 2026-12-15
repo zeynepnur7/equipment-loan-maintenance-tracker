@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.sql.SQLException;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -80,12 +81,26 @@ class EquipmentServiceTest {
     @Test
     void createTranslatesDatabaseConstraintViolationToDuplicateError() { // concurrent duplicate
         when(repository.save(any(Equipment.class)))
-                .thenThrow(new DataIntegrityViolationException("unique constraint violated"));
+                .thenThrow(new DataIntegrityViolationException(
+                        "unique constraint violated",
+                        new SQLException("duplicate key value", "23505")));
 
         assertThatThrownBy(() -> service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2")))
                 .isInstanceOf(DuplicateEquipmentException.class)
                 .hasMessageContaining("already exists");
     }
+
+    @Test
+    void createDoesNotMaskOtherIntegrityViolationsAsDuplicate() {
+        DataIntegrityViolationException notNullViolation = new DataIntegrityViolationException(
+                "not-null constraint violated",
+                new SQLException("null value in column", "23502"));
+        when(repository.save(any(Equipment.class))).thenThrow(notNullViolation);
+
+        assertThatThrownBy(() -> service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2")))
+                .isSameAs(notNullViolation);
+    }
+
 
     @Test
     void createSkipsSerialNumberCheckWhenSerialNumberIsMissing() { // serial number is optional
