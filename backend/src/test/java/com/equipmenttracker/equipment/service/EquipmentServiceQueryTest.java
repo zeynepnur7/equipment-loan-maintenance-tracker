@@ -9,6 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,5 +55,24 @@ class EquipmentServiceQueryTest {
         when(repository.findByStatus(EquipmentStatus.AVAILABLE)).thenReturn(List.of(equipment));
 
         assertThat(service.listAvailable()).containsExactly(equipment);
+    }
+
+    @Test
+    void searchMatchesNameOrIdIgnoringSurroundingSpaces() { // AC-EQ-07
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase("arduino", "arduino"))
+                .thenReturn(List.of(equipment));
+
+        assertThat(service.search("  arduino  ")).containsExactly(equipment);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  "})
+    void searchWithBlankQueryReturnsAllEquipment(String query) { // AC-EQ-07
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findAll()).thenReturn(List.of(equipment));
+
+        assertThat(service.search(query)).containsExactly(equipment);
     }
 }

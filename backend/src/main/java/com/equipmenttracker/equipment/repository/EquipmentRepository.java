@@ -10,4 +10,6 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 public interface EquipmentRepository extends JpaRepository<Equipment, String> {
     boolean existsBySerialNumber(String serialNumber);
     List<Equipment> findByStatus(EquipmentStatus status);
+    List<Equipment> findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase(
+            String name, String equipmentId);
 }

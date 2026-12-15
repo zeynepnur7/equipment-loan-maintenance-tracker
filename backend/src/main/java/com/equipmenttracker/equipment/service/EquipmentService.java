@@ -28,6 +28,10 @@ public class EquipmentService {
         return repository.findByStatus(EquipmentStatus.AVAILABLE);
     }
 
+    public List<Equipment> search(String query) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
