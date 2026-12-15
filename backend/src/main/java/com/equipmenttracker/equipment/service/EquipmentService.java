@@ -1,0 +1,60 @@
+package com.equipmenttracker.equipment.service;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+
+
+@Service
+public class EquipmentService {
+
+    private final EquipmentRepository repository;
+
+    public EquipmentService(EquipmentRepository repository) {
+        this.repository = repository;
+    }
+
+    public Equipment create(CreateEquipmentRequest request) {
+        requireText(request.equipmentId(), "equipmentId");
+        requireText(request.name(), "name");
+        requireText(request.category(), "category");
+        requireText(request.location(), "location");
+
+        if (repository.existsById(request.equipmentId())) {
+            throw new DuplicateEquipmentException(
+                "Equipment ID already exists: " + request.equipmentId());
+        }
+
+        String serialNumber = normalizeBlankToNull(request.serialNumber());
+        if (serialNumber != null && repository.existsBySerialNumber(serialNumber)) {
+            throw new DuplicateEquipmentException(
+                    "Serial number already exists: " + serialNumber);
+        }
+
+        Equipment equipment = new Equipment(
+                request.equipmentId(), request.name(), request.category(), request.location());
+        equipment.setDescription(request.description());
+        equipment.setSerialNumber(serialNumber);
+        
+        try {
+            return repository.save(equipment);
+        } catch (DataIntegrityViolationException e) {
+            // The database constraints remain the final protection (e.g. concurrent requests).
+            throw new DuplicateEquipmentException(
+                    "Equipment ID or serial number already exists", e);
+        }
+    }
+
+    private static void requireText(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new InvalidEquipmentException("Required field is missing: " + field);
+        }
+    }
+    private static String normalizeBlankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value;
+    }
+}
+
