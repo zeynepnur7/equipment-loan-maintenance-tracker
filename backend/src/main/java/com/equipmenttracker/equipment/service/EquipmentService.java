@@ -15,6 +15,7 @@ public class EquipmentService {
     }
 
     public Equipment create(CreateEquipmentRequest request) {
+        requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
         requireText(request.category(), "category");
         requireText(request.location(), "location");
