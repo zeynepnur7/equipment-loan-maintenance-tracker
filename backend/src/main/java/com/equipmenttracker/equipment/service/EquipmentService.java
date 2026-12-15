@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
-import org.springframework.dao.DataIntegrityViolationException;
+
 
 
 @Service
