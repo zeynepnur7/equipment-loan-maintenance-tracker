@@ -1,11 +1,11 @@
 package com.equipmenttracker.equipment.service;
 
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 
 
 @Service
@@ -21,6 +21,10 @@ public class EquipmentService {
         return repository.findById(equipmentId)
                 .orElseThrow(() -> new EquipmentNotFoundException(
                         "Equipment not found: " + equipmentId));
+    }
+
+    public List<Equipment> listAvailable() {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     public Equipment create(CreateEquipmentRequest request) {

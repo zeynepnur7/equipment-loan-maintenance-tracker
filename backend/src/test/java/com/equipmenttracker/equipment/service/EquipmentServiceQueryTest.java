@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 
 /**
@@ -42,5 +44,13 @@ class EquipmentServiceQueryTest {
         assertThatThrownBy(() -> service.getById("EQ-404"))
                 .isInstanceOf(EquipmentNotFoundException.class)
                 .hasMessageContaining("EQ-404");
+    }
+
+    @Test
+    void listAvailableReturnsEquipmentWithAvailableStatus() { // AC-EQ-06
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByStatus(EquipmentStatus.AVAILABLE)).thenReturn(List.of(equipment));
+
+        assertThat(service.listAvailable()).containsExactly(equipment);
     }
 }
