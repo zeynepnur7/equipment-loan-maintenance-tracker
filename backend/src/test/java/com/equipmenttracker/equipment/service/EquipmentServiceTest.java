@@ -20,12 +20,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import static org.mockito.Mockito.never;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.DataIntegrityViolationException;
 
 /**
  * EQ-10: Equipment creation (AC-EQ-01, AC-EQ-04; SR-EQ-02, SR-EQ-06).
@@ -78,6 +80,16 @@ class EquipmentServiceTest {
     }
 
     @Test
+    void createTranslatesDatabaseConstraintViolationToDuplicateError() { // concurrent duplicate
+        when(repository.save(any(Equipment.class)))
+                .thenThrow(new DataIntegrityViolationException("unique constraint violated"));
+
+        assertThatThrownBy(() -> service.create(request("Arduino Uno Kit", "Electronics", "Laboratory 2")))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("already exists");
+    }
+
+    @Test
     void createSkipsSerialNumberCheckWhenSerialNumberIsMissing() { // serial number is optional
         when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -86,7 +98,7 @@ class EquipmentServiceTest {
 
         verify(repository, never()).existsBySerialNumber(any());
     }
-    
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
