@@ -75,4 +75,37 @@ class EquipmentServiceQueryTest {
 
         assertThat(service.search(query)).containsExactly(equipment);
     }
+
+        @Test
+    void filterByStatusOnly() { // AC-EQ-08
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByStatus(EquipmentStatus.LOANED)).thenReturn(List.of(equipment));
+
+        assertThat(service.filter(EquipmentStatus.LOANED, null)).containsExactly(equipment);
+    }
+
+    @Test
+    void filterByCategoryOnlyTrimsTheCategory() { // AC-EQ-08
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByCategoryIgnoreCase("Electronics")).thenReturn(List.of(equipment));
+
+        assertThat(service.filter(null, "  Electronics  ")).containsExactly(equipment);
+    }
+
+    @Test
+    void filterByStatusAndCategory() { // AC-EQ-08
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByStatusAndCategoryIgnoreCase(EquipmentStatus.AVAILABLE, "Electronics"))
+                .thenReturn(List.of(equipment));
+
+        assertThat(service.filter(EquipmentStatus.AVAILABLE, "Electronics")).containsExactly(equipment);
+    }
+
+    @Test
+    void filterWithoutCriteriaReturnsAllEquipment() { // AC-EQ-08
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findAll()).thenReturn(List.of(equipment));
+
+        assertThat(service.filter(null, "  ")).containsExactly(equipment);
+    }
 }

@@ -35,7 +35,11 @@ public class EquipmentService {
         String term = query.trim();
         return repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase(term, term);
     }
-    
+
+    public List<Equipment> filter(EquipmentStatus status, String category) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
