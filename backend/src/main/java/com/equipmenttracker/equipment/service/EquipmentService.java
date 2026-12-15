@@ -29,9 +29,13 @@ public class EquipmentService {
     }
 
     public List<Equipment> search(String query) {
-        throw new UnsupportedOperationException("not implemented yet");
+        if (query == null || query.isBlank()) {
+            return repository.findAll();
+        }
+        String term = query.trim();
+        return repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase(term, term);
     }
-
+    
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
