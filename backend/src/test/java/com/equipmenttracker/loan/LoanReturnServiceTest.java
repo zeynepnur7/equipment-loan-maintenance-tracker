@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 import com.equipmenttracker.equipment.EquipmentStatus;
 import java.time.Clock;
 import java.time.Instant;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 
 @ExtendWith(MockitoExtension.class)
 class LoanReturnServiceTest {
@@ -251,6 +251,94 @@ class LoanReturnServiceTest {
                 });
 
         assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_rejectsWhenEquipmentIsNotLoaned_andSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1"))
+                .thenReturn(Optional.of(EquipmentStatus.RETIRED));
+
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("GOOD"), "LAB_MANAGER"))
+                .isInstanceOf(InvalidStatusTransitionException.class)
+                .satisfies(ex -> {
+                    var response = new LoanExceptionHandler()
+                            .handleInvalidEquipmentTransition((InvalidStatusTransitionException) ex);
+                    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(response.getBody()).isNotNull();
+                    assertThat(response.getBody().code()).isEqualTo("INVALID_EQUIPMENT_TRANSITION");
+                });
+
+        assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_rejectsWhenEquipmentIsInMaintenance_andSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1"))
+                .thenReturn(Optional.of(EquipmentStatus.MAINTENANCE));
+
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("GOOD"), "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("INVALID_EQUIPMENT_TRANSITION");
+                });
+
+        assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_rejectsNullRequestWith400() {
+        assertThatThrownBy(() -> loanService.confirmReturn("LN-1", null, "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(loanEx.getCode()).isEqualTo("INVALID_CONDITION");
+                });
+
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_rejectsNullConditionWith400() {
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest(null), "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(loanEx.getCode()).isEqualTo("INVALID_CONDITION");
+                });
+
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_rejectsBlankConditionWith400() {
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("   "), "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(loanEx.getCode()).isEqualTo("INVALID_CONDITION");
+                });
+
         verify(loanRepository, never()).saveAndFlush(any());
         verify(equipmentGateway, never()).updateStatus(any(), any());
     }

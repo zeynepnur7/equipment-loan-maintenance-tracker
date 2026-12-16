@@ -217,8 +217,12 @@ public class LoanService {
                         "EQUIPMENT_NOT_FOUND",
                         "Equipment not found: " + loan.getEquipmentId()));
         EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
-        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
-        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
+        if (currentEquipmentStatus != EquipmentStatus.LOANED) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "INVALID_EQUIPMENT_TRANSITION",
+                    "Equipment must be LOANED to confirm return (current status: " + currentEquipmentStatus + ").");
+        }
 
         loan.markReturned(LocalDate.now(clock), condition);
         Loan saved = loanRepository.saveAndFlush(loan);

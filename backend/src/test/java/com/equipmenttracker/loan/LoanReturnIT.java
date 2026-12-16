@@ -1,6 +1,7 @@
 package com.equipmenttracker.loan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
 import java.time.LocalDate;
@@ -42,24 +43,49 @@ class LoanReturnIT {
         equipmentGateway.updateStatus(eq1, EquipmentStatus.AVAILABLE);
         equipmentGateway.updateStatus(eq2, EquipmentStatus.AVAILABLE);
 
-        // Borrow 2 items (at STUDENT limit)
         LoanResponse loan1 = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq1, dueDate));
         loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq2, dueDate));
 
-        // Confirm GOOD return for loan1
         LoanResponse returned = loanService.confirmReturn(
                 loan1.loanId(), new ConfirmReturnRequest("GOOD"), "LAB_MANAGER");
         assertThat(returned.status()).isEqualTo(LoanStatus.RETURNED);
         assertThat(returned.returnCondition()).isEqualTo(ReturnCondition.GOOD);
         assertThat(equipmentGateway.findStatusById(eq1)).contains(EquipmentStatus.AVAILABLE);
 
-        // Verify JPA @Version incremented on update (guarantees optimistic locking is active)
         Loan persistedReturned = loanRepository.findById(loan1.loanId()).orElseThrow();
         assertThat(persistedReturned.getVersion()).isGreaterThan(0L);
 
-        // Re-borrowing eq1 must succeed: partial index allows it AND RETURNED is not counted toward limit
         LoanResponse reloaned = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq1, dueDate));
         assertThat(reloaned.status()).isEqualTo(LoanStatus.ACTIVE);
+    }
+
+    @Test
+    void staleUpdateToSameLoan_throwsOptimisticLockingFailureDeterministically() {
+        String borrowerId = "USER-" + UUID.randomUUID();
+        String eqId = "EQ-" + UUID.randomUUID();
+        LocalDate dueDate = LocalDate.now().plusDays(3);
+
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        equipmentGateway.updateStatus(eqId, EquipmentStatus.AVAILABLE);
+
+        LoanResponse created = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
+
+        // Load the same loan in two separate repository transactions (both detached at version 0)
+        Loan firstCopy = loanRepository.findById(created.loanId()).orElseThrow();
+        Loan secondCopy = loanRepository.findById(created.loanId()).orElseThrow();
+
+        // First transaction commits RETURNED and increments version to 1
+        firstCopy.markReturned(LocalDate.now(), ReturnCondition.GOOD);
+        loanRepository.saveAndFlush(firstCopy);
+
+        // Second transaction attempts to overwrite with stale version 0
+        secondCopy.markReturnRequested();
+        assertThatThrownBy(() -> loanRepository.saveAndFlush(secondCopy))
+                .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+
+        Loan persisted = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(persisted.getStatus()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(persisted.getVersion()).isEqualTo(1L);
     }
 
     @Test
@@ -68,7 +94,6 @@ class LoanReturnIT {
         String eqId = "EQ-" + UUID.randomUUID();
         LocalDate dueDate = LocalDate.now().plusDays(3);
 
-        // Verify exact method name on InMemoryUserCategoryGateway (Ctrl+Space after userCategoryGateway.)
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
         equipmentGateway.updateStatus(eqId, EquipmentStatus.AVAILABLE);
 
@@ -110,7 +135,6 @@ class LoanReturnIT {
             Loan finalLoan = loanRepository.findById(created.loanId()).orElseThrow();
             EquipmentStatus finalEquipmentStatus = equipmentGateway.findStatusById(eqId).orElseThrow();
 
-            // In NO interleaving can the loan end up RETURN_REQUESTED while equipment is AVAILABLE.
             if (finalEquipmentStatus == EquipmentStatus.AVAILABLE) {
                 assertThat(finalLoan.getStatus()).isEqualTo(LoanStatus.RETURNED);
                 assertThat(confirmResult).isNull();

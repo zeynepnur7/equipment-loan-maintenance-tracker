@@ -161,7 +161,7 @@ public class Loan {
 
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    private Long version;
 
     public ReturnCondition getReturnCondition() {
         return returnCondition;
