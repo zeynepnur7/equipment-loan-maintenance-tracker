@@ -236,4 +236,32 @@ class LoanLimitsTest {
 
         verify(loanRepository, never()).saveAndFlush(any());
     }
+
+    @Test
+    void studentWithMinimumValidDueDateTomorrow_isAllowed() {
+        CreateLoanRequest request = new CreateLoanRequest("EQ-17", TODAY.plusDays(1));
+        when(equipmentGateway.findStatusById("EQ-17")).thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("STU-1")).thenReturn(UserCategory.STUDENT);
+        when(loanRepository.countByBorrowerIdAndStatusIn(eq("STU-1"), eq(ACTIVE_STATUSES))).thenReturn(0L);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoanResponse response = loanService.createLoan("STU-1", "BORROWER", request);
+
+        assertThat(response.status()).isEqualTo(LoanStatus.ACTIVE);
+        assertThat(response.dueDate()).isEqualTo(TODAY.plusDays(1));
+    }
+
+    @Test
+    void staffWithMinimumValidDueDateTomorrow_isAllowed() {
+        CreateLoanRequest request = new CreateLoanRequest("EQ-18", TODAY.plusDays(1));
+        when(equipmentGateway.findStatusById("EQ-18")).thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("STAFF-1")).thenReturn(UserCategory.STAFF);
+        when(loanRepository.countByBorrowerIdAndStatusIn(eq("STAFF-1"), eq(ACTIVE_STATUSES))).thenReturn(0L);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoanResponse response = loanService.createLoan("STAFF-1", "BORROWER", request);
+
+        assertThat(response.status()).isEqualTo(LoanStatus.ACTIVE);
+        assertThat(response.dueDate()).isEqualTo(TODAY.plusDays(1));
+    }
 }
