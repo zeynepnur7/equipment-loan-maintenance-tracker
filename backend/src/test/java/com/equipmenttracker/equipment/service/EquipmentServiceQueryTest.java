@@ -66,6 +66,15 @@ class EquipmentServiceQueryTest {
         assertThat(service.search("  arduino  ")).containsExactly(equipment);
     }
 
+    @Test
+    void searchByEquipmentId() { // AC-EQ-07
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase("EQ-001", "EQ-001"))
+                .thenReturn(List.of(equipment));
+
+        assertThat(service.search("EQ-001")).containsExactly(equipment);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
