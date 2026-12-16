@@ -3,11 +3,7 @@ package com.equipmenttracker.loan;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/loans")
@@ -26,5 +22,22 @@ public class LoanController {
             @Valid @RequestBody CreateLoanRequest request) {
         LoanResponse response = loanService.createLoan(userId, userRole, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{loanId}/return-request")
+    public ResponseEntity<LoanResponse> requestReturn(
+            @PathVariable String loanId,
+            @RequestHeader("X-User-Id") String userId,
+            @RequestHeader("X-User-Role") String userRole) {
+        LoanResponse response = loanService.requestReturn(loanId, userId, userRole);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{loanId}/return-confirm")
+    public ResponseEntity<LoanResponse> confirmReturn(
+            @PathVariable String loanId,
+            @RequestHeader("X-User-Role") String userRole) {
+        LoanResponse response = loanService.confirmReturn(loanId, userRole);
+        return ResponseEntity.ok(response);
     }
 }

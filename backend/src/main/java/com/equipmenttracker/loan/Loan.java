@@ -128,4 +128,13 @@ public class Loan {
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public void markReturnRequested() {
+        this.status = LoanStatus.RETURN_REQUESTED;
+    }
+
+    public void markReturned(LocalDate returnDate) {
+        this.status = LoanStatus.RETURNED;
+        this.returnDate = returnDate;
+    }
 }

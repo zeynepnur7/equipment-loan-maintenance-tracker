@@ -133,4 +133,69 @@ public class LoanService {
         }
         return false;
     }
+
+    @Transactional
+    public LoanResponse requestReturn(String loanId, String userId, String userRole) {
+        validateBorrowerRole(userRole);
+
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new LoanException(
+                        HttpStatus.NOT_FOUND,
+                        "LOAN_NOT_FOUND",
+                        "Loan not found: " + loanId));
+
+        if (!loan.getBorrowerId().equals(userId)) {
+            throw new LoanException(
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Only the borrower who owns this loan can request a return.");
+        }
+
+        if (loan.getStatus() != LoanStatus.ACTIVE) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "LOAN_NOT_OPEN",
+                    "Only ACTIVE loans can be requested for return (current status: " + loan.getStatus() + ").");
+        }
+
+        loan.markReturnRequested();
+        Loan saved = loanRepository.saveAndFlush(loan);
+        // Equipment remains LOANED until Lab Manager confirms return (AC-LN-08)
+        return LoanResponse.from(saved);
+    }
+
+    @Transactional
+    public LoanResponse confirmReturn(String loanId, String userRole) {
+        validateLabManagerRole(userRole);
+
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new LoanException(
+                        HttpStatus.NOT_FOUND,
+                        "LOAN_NOT_FOUND",
+                        "Loan not found: " + loanId));
+
+        if (loan.getStatus() != LoanStatus.ACTIVE && loan.getStatus() != LoanStatus.RETURN_REQUESTED) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "LOAN_NOT_OPEN",
+                    "Loan is not open for return confirmation (current status: " + loan.getStatus() + ").");
+        }
+
+        EquipmentStatusTransitions.validate(EquipmentStatus.LOANED, EquipmentStatus.AVAILABLE);
+
+        loan.markReturned(LocalDate.now(clock));
+        Loan saved = loanRepository.saveAndFlush(loan);
+        equipmentGateway.updateStatus(loan.getEquipmentId(), EquipmentStatus.AVAILABLE);
+
+        return LoanResponse.from(saved);
+    }
+
+    private void validateLabManagerRole(String userRole) {
+        if (!"LAB_MANAGER".equalsIgnoreCase(userRole)) {
+            throw new LoanException(
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Only Laboratory Managers are authorized to confirm returns.");
+        }
+    }
 }
