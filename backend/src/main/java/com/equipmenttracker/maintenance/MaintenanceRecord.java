@@ -1,10 +1,13 @@
+
 package com.equipmenttracker.maintenance;
 
-import com.equipmenttracker.loan.Loan;
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import com.equipmenttracker.loan.Loan;
 import com.equipmenttracker.loan.LoanStatus;
+
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "maintenance_records")
@@ -56,7 +59,6 @@ public class MaintenanceRecord {
     }
 
     public MaintenanceRecord(String equipmentId, String description) {
-
         if (equipmentId == null || equipmentId.isBlank()) {
             throw new IllegalArgumentException(
                     "Equipment ID is required");
@@ -73,7 +75,8 @@ public class MaintenanceRecord {
         this.status = MaintenanceStatus.OPEN;
         this.origin = MaintenanceOrigin.MANUAL;
     }
-        public static MaintenanceRecord fromDamagedReturn(
+
+    public static MaintenanceRecord fromDamagedReturn(
             Loan loan, String description) {
 
         if (loan == null) {
