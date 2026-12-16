@@ -8,6 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -127,5 +129,45 @@ public class Loan {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void markReturnRequested() {
+        if (this.status != LoanStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Cannot request return for loan in status: " + this.status);
+        }
+        this.status = LoanStatus.RETURN_REQUESTED;
+    }
+
+    public void markReturned(LocalDate returnDate, ReturnCondition returnCondition) {
+        if (this.status != LoanStatus.ACTIVE && this.status != LoanStatus.RETURN_REQUESTED) {
+            throw new IllegalStateException(
+                    "Cannot confirm return for loan in status: " + this.status);
+        }
+        if (returnDate == null) {
+            throw new IllegalArgumentException("Return date is required.");
+        }
+        if (returnCondition == null) {
+            throw new IllegalArgumentException("Return condition is required.");
+        }
+        this.status = LoanStatus.RETURNED;
+        this.returnDate = returnDate;
+        this.returnCondition = returnCondition;
+    }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "return_condition", length = 16)
+    private ReturnCondition returnCondition;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    public ReturnCondition getReturnCondition() {
+        return returnCondition;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }

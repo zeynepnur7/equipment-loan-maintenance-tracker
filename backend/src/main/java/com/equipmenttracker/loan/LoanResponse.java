@@ -8,7 +8,8 @@ public record LoanResponse(
         String borrowerId,
         LocalDate loanDate,
         LocalDate dueDate,
-        LoanStatus status
+        LoanStatus status,
+        ReturnCondition returnCondition
 ) {
     public static LoanResponse from(Loan loan) {
         return new LoanResponse(
@@ -17,7 +18,8 @@ public record LoanResponse(
                 loan.getBorrowerId(),
                 loan.getLoanDate(),
                 loan.getDueDate(),
-                loan.getStatus()
+                loan.getStatus(),
+                loan.getReturnCondition()
         );
     }
 }
