@@ -38,7 +38,6 @@ class LoanReturnIT {
         String eq2 = "EQ-" + UUID.randomUUID();
         LocalDate dueDate = LocalDate.now().plusDays(3);
 
-        // Verify exact method name on InMemoryUserCategoryGateway (Ctrl+Space after userCategoryGateway.)
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
         equipmentGateway.updateStatus(eq1, EquipmentStatus.AVAILABLE);
         equipmentGateway.updateStatus(eq2, EquipmentStatus.AVAILABLE);
@@ -53,6 +52,10 @@ class LoanReturnIT {
         assertThat(returned.status()).isEqualTo(LoanStatus.RETURNED);
         assertThat(returned.returnCondition()).isEqualTo(ReturnCondition.GOOD);
         assertThat(equipmentGateway.findStatusById(eq1)).contains(EquipmentStatus.AVAILABLE);
+
+        // Verify JPA @Version incremented on update (guarantees optimistic locking is active)
+        Loan persistedReturned = loanRepository.findById(loan1.loanId()).orElseThrow();
+        assertThat(persistedReturned.getVersion()).isGreaterThan(0L);
 
         // Re-borrowing eq1 must succeed: partial index allows it AND RETURNED is not counted toward limit
         LoanResponse reloaned = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq1, dueDate));
