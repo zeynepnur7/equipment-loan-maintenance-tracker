@@ -1,13 +1,14 @@
 package com.equipmenttracker.equipment.service;
 
+import java.sql.SQLException;
 import java.util.List;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
-
 
 @Service
 public class EquipmentService {
@@ -78,8 +79,11 @@ public class EquipmentService {
             return repository.save(equipment);
         } catch (DataIntegrityViolationException e) {
             // The database constraints remain the final protection (e.g. concurrent requests).
-            throw new DuplicateEquipmentException(
-                    "Equipment ID or serial number already exists", e);
+            if (isUniqueViolation(e)) {
+                throw new DuplicateEquipmentException(
+                        "Equipment ID or serial number already exists", e);
+            }
+            throw e;
         }
     }
 
@@ -90,6 +94,16 @@ public class EquipmentService {
     }
     private static String normalizeBlankToNull(String value) {
         return (value == null || value.isBlank()) ? null : value;
+    }
+    
+    private static boolean isUniqueViolation(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sqlException
+                    && "23505".equals(sqlException.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
