@@ -151,6 +151,13 @@ public class LoanService {
                     "Only the borrower who owns this loan can request a return.");
         }
 
+        if (loan.getStatus() == LoanStatus.RETURN_REQUESTED) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "ALREADY_RETURN_REQUESTED",
+                    "Return has already been requested for this loan.");
+        }
+
         if (loan.getStatus() != LoanStatus.ACTIVE) {
             throw new LoanException(
                     HttpStatus.CONFLICT,
@@ -160,13 +167,28 @@ public class LoanService {
 
         loan.markReturnRequested();
         Loan saved = loanRepository.saveAndFlush(loan);
-        // Equipment remains LOANED until Lab Manager confirms return (AC-LN-08)
+        // Equipment remains LOANED until Laboratory Manager confirms return (SR-07, SR-08, BR-10, BR-14)
         return LoanResponse.from(saved);
     }
 
     @Transactional
-    public LoanResponse confirmReturn(String loanId, String userRole) {
+    public LoanResponse confirmReturn(
+            String loanId,
+            ConfirmReturnRequest request,
+            String userRole) {
         validateLabManagerRole(userRole);
+
+        // BR-10, SR-07, FS-02, DT-02: Manager must supply GOOD or DAMAGED
+        ReturnCondition condition = request == null
+                ? null
+                : ReturnCondition.fromString(request.condition());
+
+        if (condition == null) {
+            throw new LoanException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_CONDITION",
+                    "Return condition must be GOOD or DAMAGED.");
+        }
 
         Loan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new LoanException(
@@ -181,9 +203,24 @@ public class LoanService {
                     "Loan is not open for return confirmation (current status: " + loan.getStatus() + ").");
         }
 
-        EquipmentStatusTransitions.validate(EquipmentStatus.LOANED, EquipmentStatus.AVAILABLE);
+        // Until LN-08 (D1) lands, reject DAMAGED explicitly rather than marking equipment AVAILABLE
+        if (condition == ReturnCondition.DAMAGED) {
+            throw new LoanException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "DAMAGED_RETURN_NOT_IMPLEMENTED",
+                    "Damaged return processing (D1) is scheduled for LN-08; equipment status was not modified.");
+        }
 
-        loan.markReturned(LocalDate.now(clock));
+        EquipmentStatus currentEquipmentStatus = equipmentGateway.findStatusById(loan.getEquipmentId())
+                .orElseThrow(() -> new LoanException(
+                        HttpStatus.NOT_FOUND,
+                        "EQUIPMENT_NOT_FOUND",
+                        "Equipment not found: " + loan.getEquipmentId()));
+        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
+        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
+        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
+
+        loan.markReturned(LocalDate.now(clock), condition);
         Loan saved = loanRepository.saveAndFlush(loan);
         equipmentGateway.updateStatus(loan.getEquipmentId(), EquipmentStatus.AVAILABLE);
 

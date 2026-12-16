@@ -36,8 +36,8 @@ public class LoanController {
     @PostMapping("/{loanId}/return-confirm")
     public ResponseEntity<LoanResponse> confirmReturn(
             @PathVariable String loanId,
+            @RequestBody ConfirmReturnRequest request,
             @RequestHeader("X-User-Role") String userRole) {
-        LoanResponse response = loanService.confirmReturn(loanId, userRole);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(loanService.confirmReturn(loanId, request, userRole));
     }
 }
