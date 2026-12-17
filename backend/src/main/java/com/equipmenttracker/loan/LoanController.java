@@ -3,6 +3,7 @@ package com.equipmenttracker.loan;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,19 +18,28 @@ public class LoanController {
 
     @PostMapping
     public ResponseEntity<LoanResponse> createLoan(
-            @RequestHeader("X-User-Id") String userId,
-            @RequestHeader("X-User-Role") String userRole,
+            Authentication authentication,
             @Valid @RequestBody CreateLoanRequest request) {
-        LoanResponse response = loanService.createLoan(userId, userRole, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
+        LoanResponse response = loanService.createLoan(
+                authentication.getName(),
+                getRole(authentication),
+                request);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
     }
 
     @PostMapping("/{loanId}/return-request")
     public ResponseEntity<LoanResponse> requestReturn(
             @PathVariable String loanId,
-            @RequestHeader("X-User-Id") String userId,
-            @RequestHeader("X-User-Role") String userRole) {
-        LoanResponse response = loanService.requestReturn(loanId, userId, userRole);
+            Authentication authentication) {
+
+        LoanResponse response = loanService.requestReturn(
+                loanId,
+                authentication.getName(),
+                getRole(authentication));
+
         return ResponseEntity.ok(response);
     }
 
@@ -37,7 +47,23 @@ public class LoanController {
     public ResponseEntity<LoanResponse> confirmReturn(
             @PathVariable String loanId,
             @RequestBody ConfirmReturnRequest request,
-            @RequestHeader("X-User-Role") String userRole) {
-        return ResponseEntity.ok(loanService.confirmReturn(loanId, request, userRole));
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                loanService.confirmReturn(
+                        loanId,
+                        request,
+                        getRole(authentication)));
+    }
+
+    private String getRole(Authentication authentication) {
+        return authentication.getAuthorities()
+                .stream()
+                .map(authority -> authority.getAuthority())
+                .filter(role -> role.startsWith("ROLE_"))
+                .map(role -> role.substring(5))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Authenticated user has no assigned role"));
     }
 }

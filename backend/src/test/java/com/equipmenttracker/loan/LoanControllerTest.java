@@ -30,6 +30,17 @@ class LoanControllerTest {
 
     private MockMvc mockMvc;
 
+    private org.springframework.security.core.Authentication
+            authentication(String username, String role) {
+        return org.springframework.security.authentication
+                .UsernamePasswordAuthenticationToken.authenticated(
+                    username,
+                    null,
+                    java.util.List.of(
+                        new org.springframework.security.core.authority
+                            .SimpleGrantedAuthority("ROLE_" + role)));
+    }
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new LoanController(loanService))
@@ -51,8 +62,7 @@ class LoanControllerTest {
                 .thenReturn(created);
 
         mockMvc.perform(post("/api/loans")
-                        .header("X-User-Id", "BORROWER-1")
-                        .header("X-User-Role", "BORROWER")
+                        .principal(authentication("BORROWER-1", "BORROWER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"equipmentId": "EQ-1", "dueDate": "2026-06-08"}
@@ -82,8 +92,7 @@ class LoanControllerTest {
         when(loanService.requestReturn("LN-1", "BORROWER-1", "BORROWER")).thenReturn(updated);
 
         mockMvc.perform(post("/api/loans/LN-1/return-request")
-                        .header("X-User-Id", "BORROWER-1")
-                        .header("X-User-Role", "BORROWER"))
+                        .principal(authentication("BORROWER-1", "BORROWER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.loanId").value("LN-1"))
                 .andExpect(jsonPath("$.status").value("RETURN_REQUESTED"));
@@ -103,7 +112,7 @@ class LoanControllerTest {
                 .thenReturn(returned);
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                        .header("X-User-Role", "LAB_MANAGER")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"condition": "GOOD"}
@@ -124,7 +133,7 @@ class LoanControllerTest {
                         "Return condition must be GOOD or DAMAGED."));
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                        .header("X-User-Role", "LAB_MANAGER")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"condition": "BROKEN"}
@@ -143,7 +152,7 @@ class LoanControllerTest {
                         "Only LAB_MANAGER can confirm returns."));
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                        .header("X-User-Role", "TECHNICIAN")
+                        .principal(authentication("TECHNICIAN-1", "TECHNICIAN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"condition": "GOOD"}
@@ -158,8 +167,7 @@ class LoanControllerTest {
                 .thenThrow(new ObjectOptimisticLockingFailureException(Loan.class, "LN-1"));
 
         mockMvc.perform(post("/api/loans/LN-1/return-request")
-                        .header("X-User-Id", "BORROWER-1")
-                        .header("X-User-Role", "BORROWER"))
+                        .principal(authentication("BORROWER-1", "BORROWER")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"));
     }
@@ -173,7 +181,7 @@ class LoanControllerTest {
                 });
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                        .header("X-User-Role", "LAB_MANAGER")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"condition": "GOOD"}
