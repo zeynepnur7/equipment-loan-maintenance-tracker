@@ -39,6 +39,9 @@ public class SecurityConfig {
                     HttpMethod.POST,
                     "/api/loans/*/return-confirm")
                 .hasRole("LAB_MANAGER")
+                
+                .requestMatchers(HttpMethod.GET, "/api/csrf")
+                .authenticated()
 
                 .anyRequest().denyAll()
             );
