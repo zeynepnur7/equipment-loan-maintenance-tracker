@@ -1,17 +1,21 @@
+
 package com.equipmenttracker.maintenance;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDate;
+
+import com.equipmenttracker.loan.Loan;
+import com.equipmenttracker.loan.LoanStatus;
+
+import org.junit.jupiter.api.Test;
 
 class MaintenanceRecordTest {
 
     @Test
     void newManualRecordShouldHaveOpenStatus() {
         MaintenanceRecord record = new MaintenanceRecord(
-                "EQ-001",
-                "Equipment requires inspection"
-        );
+                "EQ-001", "Equipment requires inspection");
 
         assertEquals(MaintenanceStatus.OPEN, record.getStatus());
         assertEquals(MaintenanceOrigin.MANUAL, record.getOrigin());
@@ -20,32 +24,29 @@ class MaintenanceRecordTest {
     @Test
     void newRecordShouldHaveUniqueId() {
         MaintenanceRecord first = new MaintenanceRecord(
-                "EQ-001", "Inspection"
-        );
+                "EQ-001", "Inspection");
 
         MaintenanceRecord second = new MaintenanceRecord(
-                "EQ-002", "Repair"
-        );
+                "EQ-002", "Repair");
 
         assertNotNull(first.getMaintenanceId());
         assertNotNull(second.getMaintenanceId());
+
         assertNotEquals(
                 first.getMaintenanceId(),
-                second.getMaintenanceId()
-        );
+                second.getMaintenanceId());
     }
 
     @Test
     void newRecordShouldHaveNoStartOrCompletionDate() {
         MaintenanceRecord record = new MaintenanceRecord(
-                "EQ-001", "Inspection"
-        );
+                "EQ-001", "Inspection");
 
         assertNull(record.getStartDate());
         assertNull(record.getCompletionDate());
     }
 
-        @Test
+    @Test
     void shouldRejectNullEquipmentId() {
         assertThrows(IllegalArgumentException.class,
                 () -> new MaintenanceRecord(null, "Inspection"));
@@ -69,18 +70,18 @@ class MaintenanceRecordTest {
                 () -> new MaintenanceRecord("EQ-001", " "));
     }
 
-        @Test
+    @Test
     void manualRecordShouldHaveNoRelatedLoan() {
-        MaintenanceRecord record =
-                new MaintenanceRecord("EQ-001", "Inspection");
+        MaintenanceRecord record = new MaintenanceRecord(
+                "EQ-001", "Inspection");
 
         assertNull(record.getLoan());
     }
 
     @Test
     void shouldPreserveEquipmentIdAndDescription() {
-        MaintenanceRecord record =
-                new MaintenanceRecord("EQ-001", "Inspection");
+        MaintenanceRecord record = new MaintenanceRecord(
+                "EQ-001", "Inspection");
 
         assertEquals("EQ-001", record.getEquipmentId());
         assertEquals("Inspection", record.getDescription());
@@ -88,8 +89,8 @@ class MaintenanceRecordTest {
 
     @Test
     void shouldInitializeTimestampsOnPersist() {
-        MaintenanceRecord record =
-                new MaintenanceRecord("EQ-001", "Inspection");
+        MaintenanceRecord record = new MaintenanceRecord(
+                "EQ-001", "Inspection");
 
         record.onCreate();
 
@@ -98,17 +99,15 @@ class MaintenanceRecordTest {
         assertEquals(record.getCreatedAt(), record.getUpdatedAt());
     }
 
-        @Test
+    @Test
     void damagedReturnShouldCreateOpenMaintenanceRecord() {
-        com.equipmenttracker.loan.Loan loan =
-                new com.equipmenttracker.loan.Loan(
-                        "EQ-001",
-                        "USER-001",
-                        java.time.LocalDate.now(),
-                        java.time.LocalDate.now().plusDays(7));
+        Loan loan = new Loan(
+                "EQ-001",
+                "USER-001",
+                LocalDate.now(),
+                LocalDate.now().plusDays(7));
 
-        loan.setStatus(
-                com.equipmenttracker.loan.LoanStatus.RETURNED);
+        loan.setStatus(LoanStatus.RETURNED);
 
         MaintenanceRecord record =
                 MaintenanceRecord.fromDamagedReturn(
@@ -119,7 +118,8 @@ class MaintenanceRecordTest {
         assertEquals("EQ-001", record.getEquipmentId());
         assertEquals(loan, record.getLoan());
     }
-        @Test
+
+    @Test
     void damagedReturnShouldRejectNullLoan() {
         assertThrows(IllegalArgumentException.class,
                 () -> MaintenanceRecord.fromDamagedReturn(
@@ -128,12 +128,11 @@ class MaintenanceRecordTest {
 
     @Test
     void damagedReturnShouldRejectActiveLoan() {
-        com.equipmenttracker.loan.Loan loan =
-                new com.equipmenttracker.loan.Loan(
-                        "EQ-001",
-                        "USER-001",
-                        java.time.LocalDate.now(),
-                        java.time.LocalDate.now().plusDays(7));
+        Loan loan = new Loan(
+                "EQ-001",
+                "USER-001",
+                LocalDate.now(),
+                LocalDate.now().plusDays(7));
 
         assertThrows(IllegalArgumentException.class,
                 () -> MaintenanceRecord.fromDamagedReturn(

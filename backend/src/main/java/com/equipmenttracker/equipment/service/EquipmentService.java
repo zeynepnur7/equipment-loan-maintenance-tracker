@@ -1,12 +1,14 @@
 package com.equipmenttracker.equipment.service;
 
+import java.sql.SQLException;
+import java.util.List;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
-import java.sql.SQLException;
-
 
 @Service
 public class EquipmentService {
@@ -15,6 +17,39 @@ public class EquipmentService {
 
     public EquipmentService(EquipmentRepository repository) {
         this.repository = repository;
+    }
+
+    public Equipment getById(String equipmentId) {
+        return repository.findById(equipmentId)
+                .orElseThrow(() -> new EquipmentNotFoundException(
+                        "Equipment not found: " + equipmentId));
+    }
+
+    public List<Equipment> listAvailable() {
+        return repository.findByStatus(EquipmentStatus.AVAILABLE);
+    }
+
+    public List<Equipment> search(String query) {
+        if (query == null || query.isBlank()) {
+            return repository.findAll();
+        }
+        String term = query.trim();
+        return repository.findByNameContainingIgnoreCaseOrEquipmentIdContainingIgnoreCase(term, term);
+    }
+
+    public List<Equipment> filter(EquipmentStatus status, String category) {
+        String categoryTerm = (category == null || category.isBlank()) ? null : category.trim();
+
+        if (status != null && categoryTerm != null) {
+            return repository.findByStatusAndCategoryIgnoreCase(status, categoryTerm);
+        }
+        if (status != null) {
+            return repository.findByStatus(status);
+        }
+        if (categoryTerm != null) {
+            return repository.findByCategoryIgnoreCase(categoryTerm);
+        }
+        return repository.findAll();
     }
 
     public Equipment create(CreateEquipmentRequest request) {
@@ -33,6 +68,7 @@ public class EquipmentService {
             throw new DuplicateEquipmentException(
                     "Serial number already exists: " + serialNumber);
         }
+
 
         Equipment equipment = new Equipment(
                 request.equipmentId(), request.name(), request.category(), request.location());
