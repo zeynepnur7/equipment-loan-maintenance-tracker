@@ -1,4 +1,3 @@
-
 package com.equipmenttracker.loan;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -127,6 +126,9 @@ class OverdueServiceTest {
 
                     assertThat(loanEx.getStatus())
                             .isEqualTo(HttpStatus.FORBIDDEN);
+
+                    assertThat(loanEx.getCode())
+                            .isEqualTo("FORBIDDEN");
                 });
 
         verifyNoInteractions(loanRepository);

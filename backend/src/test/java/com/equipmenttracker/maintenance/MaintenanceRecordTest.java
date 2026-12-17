@@ -1,4 +1,3 @@
-
 package com.equipmenttracker.maintenance;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -7,6 +6,7 @@ import java.time.LocalDate;
 
 import com.equipmenttracker.loan.Loan;
 import com.equipmenttracker.loan.LoanStatus;
+import com.equipmenttracker.loan.ReturnCondition;
 
 import org.junit.jupiter.api.Test;
 
@@ -107,8 +107,7 @@ class MaintenanceRecordTest {
                 LocalDate.now(),
                 LocalDate.now().plusDays(7));
 
-        loan.setStatus(LoanStatus.RETURNED);
-
+        loan.markReturned(LocalDate.now(), ReturnCondition.DAMAGED);
         MaintenanceRecord record =
                 MaintenanceRecord.fromDamagedReturn(
                         loan, "Equipment returned damaged");
