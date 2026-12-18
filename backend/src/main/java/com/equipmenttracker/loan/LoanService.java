@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Set;
+import java.time.temporal.ChronoUnit;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -250,5 +251,57 @@ public class LoanService {
                     "FORBIDDEN",
                     "Only Laboratory Managers are authorized to confirm returns.");
         }
+    }
+
+    @Transactional
+    public LoanResponse renewLoan(String loanId, String borrowerId, String userRole) {
+        if (!"BORROWER".equalsIgnoreCase(userRole)) {
+            throw new LoanException(
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Only Borrowers are authorized to renew loans.");
+        }
+
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new LoanException(
+                        HttpStatus.NOT_FOUND,
+                        "LOAN_NOT_FOUND",
+                        "Loan not found: " + loanId));
+
+        if (!loan.getBorrowerId().equals(borrowerId)) {
+            throw new LoanException(
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Borrowers can only renew their own loans.");
+        }
+
+        if (loan.getStatus() != LoanStatus.ACTIVE) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "NOT_RENEWABLE",
+                    "Only ACTIVE loans can be renewed (current status: " + loan.getStatus() + ").");
+        }
+
+        if (loan.isRenewed()) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "NOT_RENEWABLE",
+                    "Loan has already been renewed once.");
+        }
+
+        LocalDate today = LocalDate.now(clock);
+        if (today.isAfter(loan.getDueDate())) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "NOT_RENEWABLE",
+                    "Overdue loans cannot be renewed.");
+        }
+
+        long originalDurationDays = ChronoUnit.DAYS.between(loan.getLoanDate(), loan.getDueDate());
+        LocalDate newDueDate = loan.getDueDate().plusDays(originalDurationDays);
+
+        loan.renew(newDueDate);
+        Loan saved = loanRepository.saveAndFlush(loan);
+        return LoanResponse.from(saved);
     }
 }
