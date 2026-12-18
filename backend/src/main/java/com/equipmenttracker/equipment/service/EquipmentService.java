@@ -52,6 +52,10 @@ public class EquipmentService {
         return repository.findAll();
     }
 
+    public Equipment update(String equipmentId, UpdateEquipmentRequest request) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");

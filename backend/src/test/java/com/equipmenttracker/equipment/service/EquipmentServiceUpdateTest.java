@@ -1,0 +1,69 @@
+package com.equipmenttracker.equipment.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+
+/**
+ * EQ-12: Equipment update (AC-EQ-09, AC-EQ-10; SR-EQ-13 to SR-EQ-16, SR-EQ-24).
+ */
+@ExtendWith(MockitoExtension.class)
+class EquipmentServiceUpdateTest {
+
+    @Mock
+    private EquipmentRepository repository;
+
+    @InjectMocks
+    private EquipmentService service;
+
+    private static Equipment existingEquipment() {
+        return new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+    }
+
+    private static UpdateEquipmentRequest validRequest() {
+        return new UpdateEquipmentRequest(
+                "Arduino Mega Kit", "Computing", "Laboratory 3", "Extended kit", "SN-002");
+    }
+
+    @Test
+    void updateChangesEditableFieldsAndKeepsEquipmentId() { // AC-EQ-09
+        Equipment equipment = existingEquipment();
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment updated = service.update("EQ-001", validRequest());
+
+        assertThat(updated.getEquipmentId()).isEqualTo("EQ-001");
+        assertThat(updated.getName()).isEqualTo("Arduino Mega Kit");
+        assertThat(updated.getCategory()).isEqualTo("Computing");
+        assertThat(updated.getLocation()).isEqualTo("Laboratory 3");
+        assertThat(updated.getDescription()).isEqualTo("Extended kit");
+        assertThat(updated.getSerialNumber()).isEqualTo("SN-002");
+        verify(repository).save(equipment);
+    }
+
+    @Test
+    void updateRejectsUnknownEquipment() { // AC-EQ-09
+        when(repository.findById("EQ-404")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update("EQ-404", validRequest()))
+                .isInstanceOf(EquipmentNotFoundException.class)
+                .hasMessageContaining("EQ-404");
+
+        verify(repository, never()).save(any());
+    }
+}
