@@ -5,7 +5,7 @@
 **Jira Issue:** KAN-41  
 **Owner:** Fatma Alsaghir — Integration and Quality Lead  
 **Status:** In Review  
-**Last Updated:** 2026-12-08
+**Last Updated:** 2026-12-18
 
 ---
 
@@ -46,20 +46,20 @@ The matrix also records relevant functional documentation and design work from t
 
 | Requirement ID | Requirement / Description | Jira Issue | Design Element | Test / Verification | Pull Request | Release | Status |
 |---|---|---|---|---|---|---|---|
-| SR-17 | Authorization and role-based access control | KAN-37 (QA-07) | Authorization filter and role-based authorization | Authorization matrix test suite; verify denied operations return HTTP 403 and do not modify data | Pending confirmation | Pending | Test plan completed; execution evidence pending |
-| SR-18 | Authentication and secure password handling | Authentication work — Jira issue to be confirmed | Authentication service and password-hash handling | Authentication tests — exact test identifiers to be confirmed | Pending | Pending | Pending verification |
+| SR-17 | Authorization and role-based access control | KAN-37 (QA-07) | Spring Security filter chain and role-based authorization | LoanAuthorizationMatrixTest and LoanAuthorizationTest; role-based access, HTTP 403 responses and rejected service interactions | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39) | Pending | Implemented and verified for existing loan endpoints; remaining workflows require verification |
+| SR-18 | Authentication and secure password handling | QA-07 | HTTP Basic authentication, BCrypt password hashing and environment-based demo credentials | Authentication, invalid-password rejection, CSRF protection and authenticated identity verification | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39) | Pending | Initial demo authentication verified; consistent error responses across all workflows require further verification |
 
 ## 4. Non-Functional Requirement Traceability
 
-The following requirements and measurement conditions are taken from the project's NFR document. They are targets and verification plans, not measured results.
+The following table records the original acceptance targets and initial verification evidence collected on 2026-12-18. Partial results are distinguished from complete requirement verification.
 
 | Requirement ID | Requirement | Jira Issue | Design Element | Verification Method / Test | Pull Request | Release | Status |
 |---|---|---|---|---|---|---|---|
-| NFR-01 | 95th-percentile API response time for loan creation must be no more than 500 ms | QA-08 — NFR measurement planning (Jira key to be confirmed: KAN-??) | Loan creation API, service layer, and database interaction | Performance test with 1,000 equipment records, 200 loan records, and 20 concurrent users. Run the load-test script three times in the CI/Docker environment and record p95 response time | Pending | Pending | Measurement pending |
-| NFR-02 | Simultaneous attempts to borrow the same available equipment must result in exactly one successful loan creation and no duplicate active loans | QA-08 — NFR measurement planning (Jira key to be confirmed: KAN-??) | Loan creation transaction, concurrency control, and database constraints | Automated concurrency test: 20 simultaneous requests for one available item, repeated 10 times. Verify exactly one successful loan and no duplicate active loans | Pending | Pending | Measurement pending |
-| NFR-03 | At least 80% of usability tasks must be completed without assistance within three minutes | QA-08 — NFR measurement planning (Jira key to be confirmed: KAN-??) | User interface and equipment, loan, and maintenance workflows | Usability test with at least four non-team participants completing five tasks: find equipment, borrow equipment, confirm a return, start and complete maintenance, and view the overdue list. Record completion rates and times | Pending | Pending | Participants and measurements pending |
-| NFR-04 | 100% of operations denied by the authorization matrix must return HTTP 403 and make no changes to system data | KAN-37 (QA-07) | Authorization filter, role-based access control, and protected operations | Automated authorization matrix test suite on every CI build. Verify HTTP 403 responses and unchanged system data for rejected operations | Pending | Pending | Test plan completed; execution evidence pending |
-| NFR-05 | Zero out of 20 injected failures may leave the system in an invalid partial state during automatic transitions | QA-08 — NFR measurement planning (Jira key to be confirmed: KAN-??) | Loan closure, maintenance creation, maintenance completion, and equipment status transition logic | Fault-injection testing between the steps of SR-09 and SR-11. Inject 20 failures in the test environment and verify database state after each failure | Pending | Pending | Measurement pending |
+| NFR-01 | P95 loan creation API response time must not exceed 500 ms | QA-08 | Loan creation API, service layer and database interaction | LoanPerformanceIT: three runs, 20 concurrent requests per run; P95 results: 309.36 ms, 27.21 ms and 25.71 ms | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Pending | Initial MockMvc measurements passed; deployed HTTP measurements pending |
+| NFR-02 | Concurrent borrowing of the same available equipment must result in exactly one successful loan and zero duplicate active loans | QA-08 | Loan transactions and database uniqueness constraints | LoanConcurrencyIT: 10 rounds of 20 simultaneous attempts; 10 successes, 190 conflicts and zero duplicate active loans | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Pending | Passed at service level; database-backed equipment integration remains pending |
+| NFR-03 | At least 80% of usability tasks must be completed without assistance within three minutes | QA-08 | User interface and integrated workflows | Prepared evaluation procedure for at least four non-team participants completing five tasks each | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Pending | Participant evaluation pending |
+| NFR-04 | All denied authorization matrix operations must return HTTP 403 and leave system data unchanged | KAN-37 (QA-07) | Spring Security and role-based access control | LoanAuthorizationMatrixTest: 13 tests passed; all six denied role-operation combinations returned HTTP 403 without invoking the loan service | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39), [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Pending | Existing loan authorization matrix passed; full workflow and database-state verification pending |
+| NFR-05 | Zero invalid partial states across 20 injected failures during automatic transitions | QA-08 | Damaged-return processing, maintenance completion and equipment status persistence | Planned rollback experiments covering SR-09 and SR-11 | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Pending | Blocked by implementation dependencies, including database-backed equipment status updates |
 
 ### 4.1 NFR Measurement Conditions
 
@@ -117,12 +117,13 @@ The following conditions must be preserved when carrying out the tests.
 
 | Requirement ID | Requirement / Description | Jira Issue | Design / Process Element | Verification / Evidence | Pull Request | Release | Status |
 |---|---|---|---|---|---|---|---|
-| DEV-01 | Changes must follow the independent pull-request review policy | Jira issue to be confirmed | Git branching strategy and pull-request review policy | Verify that each applicable PR is reviewed and approved by a team member other than its author | PR history — individual PRs to be linked | Pending | Process evidence to be maintained |
-| DEV-02 | The project must use an automated CI pipeline to build and test changes | KAN-39 — Set Up Continuous Integration (CI) Pipeline Using GitHub Actions | GitHub Actions workflow, Maven build, automated tests, and CI configuration | Successful GitHub Actions build and test runs on the pull request and main branch | PR #16 — CI-01: Set Up GitHub Actions Backend Pipeline | Pending | Completed; successful CI runs observed |
-| DEV-03 | Core business logic must achieve at least 80% line coverage | Coverage work — Jira issue to be confirmed | JaCoCo coverage configuration and core business logic test suite | Generate and inspect the JaCoCo coverage report; verify core business logic line coverage is at least 80% | Pending | Pending | Coverage evidence pending |
-| DEV-04 | Secrets must be handled securely and synthetic data must be used for testing | Jira issue to be confirmed | Configuration and secrets management policy; synthetic test-data policy | Review repository, configuration, and test data to verify that secrets are not committed and test data is synthetic | Pending | Pending | Review pending |
+| DEV-01 | Changes must follow independent pull-request review policy | Jira issue to be confirmed | Feature branches and independent PR review | Pull request history and reviewer approval records | PRs #39, #40, #43 and #44 | Pending | Review process established; individual approval evidence to be maintained |
+| DEV-02 | Automated CI pipeline must build and test changes | KAN-39 (CI-01) | GitHub Actions, Maven, PostgreSQL and test reports | Successful backend CI runs; controlled failure #84 and recovery #87; deployment verification #88; NFR verification #89 | [PR #16](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/16), [PR #40](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/40) | Pending | CI operational for configured workflow triggers; trigger coverage and deployment integration require follow-up |
+| DEV-03 | Core business logic must achieve at least 80% line coverage | Coverage work - Jira issue to be confirmed | JaCoCo and core domain/service tests | 265 of 280 lines covered (94.64%) for the proposed seven-class core scope; overall coverage 406 of 425 lines (95.53%) | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39) | Pending | Initial coverage exceeds target; core scope confirmation and final release measurement pending |
+| DEV-04 | Secrets must be handled securely and synthetic data used for testing | Jira issue to be confirmed | Environment variables, ignored local configuration and synthetic test fixtures | Demo credentials supplied through environment variables; deployment configuration and synthetic test data inspected | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39), [PR #40](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/40) | Pending | Initial controls implemented; repository-wide review pending |
 
 **Important:** The 80% core business logic line coverage target belongs to DEV-03. It is not the NFR-03 usability target.
+
 
 ## 6. Functional Requirements and Supporting Documentation Evidence
 
@@ -150,6 +151,34 @@ The following Jira items provide supporting requirements, business-rule, workflo
 
 **Note:** Jira statuses above reflect the board screenshots provided on 2026-12-08. They are not a substitute for checking the latest Jira status before a later update.
 
+### 6.1 Functional Implementation Traceability
+
+Baseline: main commit 3c4905a, reviewed on 2026-12-18. This table distinguishes existing implementation evidence from complete acceptance verification.
+
+| Requirement | Work Item / Card | Design / Implementation | Test Evidence | Pull Request / Commit | Release | Status |
+|---|---|---|---|---|---|---|
+| UR-04 / SR-01 | KAN-47, KAN-48 | Equipment entity, repository and creation service | EquipmentTest, EquipmentServiceTest, EquipmentRepositoryTest | PRs #30, #31, #32 | Pending | Entity and creation implemented; full management workflow pending |
+| SR-02 | EQ-08 / KAN-54 | EquipmentStatusTransitions | EquipmentStatusTransitionsTest | PRs #23, #26 | Pending | Transition validation implemented; integrated persistence verification pending |
+| UR-01 | KAN-49 | Equipment search and availability queries | EquipmentServiceQueryTest, EquipmentRepositoryTest | PR #33 | Pending | Service-level queries implemented; UI acceptance pending |
+| UR-02 / SR-03 | LN-03 | LoanService, equipment availability validation | LoanServiceTest, LoanLimitsTest | LN-03 commit 113c806; exact PR pending | Pending | Baseline checks implemented; JPA gateway integration requires reverification |
+| SR-04 | LN-04 | Borrowing limits and maximum duration rules | LoanLimitsTest | PR #28; FI-01 evidence in PR #43 | Pending | Boundary tests verified |
+| SR-05 | LN-03 / QA-08 | Database unique index and concurrent loan creation | LoanConcurrencyIT | LN-03 baseline; PR #44 extends concurrency testing | Pending | Initial service-level test passed |
+| SR-06 | LN-03 | Loan creation and equipment status changes | LoanServiceTest, LoanConcurrencyIT | LN-03 baseline; exact PR pending | Pending | Loan creation implemented; database atomicity not fully verified |
+| UR-05 / SR-07 | LN-05, LN-06, LN-07 | Loan return request and confirmation workflows | LoanReturnServiceTest, LoanReturnIT, LoanAuthorizationMatrixTest | PRs #34, #35, #39 | Pending | Existing return workflow verified; damaged return pending integration |
+| SR-08 | LN-07 | Good-return confirmation | LoanReturnServiceTest, LoanReturnIT | PRs #34, #35 | Pending | Baseline good-return behavior tested; JPA gateway reverification pending |
+| SR-09 | LN-08 | Damaged return and automatic maintenance creation | MaintenanceRecordTest, MaintenanceRepositoryIT; future NFR-05 tests | PRs #29, #36 provide maintenance persistence components | Pending | Maintenance persistence available; full atomic workflow not yet verified |
+| SR-10 | MT-08 | Technician-only maintenance permissions | Maintenance authorization tests required | Pending | Pending | Full authorization verification pending |
+| UR-06 / SR-11 | MT-07 | Maintenance completion and equipment readiness | MaintenanceRecordTest, MaintenanceRepositoryIT; future rollback tests | PRs #24, #29, #36 provide supporting components | Pending | Atomic completion workflow requires independent verification |
+| UR-08 / SR-12 | EQ-07 | Retirement and maintenance record closure | EquipmentStatusTransitionsTest provides partial transition evidence | PRs #23, #26 | Pending | Transition rules tested; integrated retirement workflow pending |
+| SR-13 | MT-05.1, MT-05.2 | LoanRepository overdue queries and OverdueService logic | OverdueRepositoryIT, OverdueServiceTest | PRs #37, #38 | Pending | Overdue query logic and boundary cases tested |
+| UR-07 / SR-14 | Overdue tracking | Manager overdue list | OverdueServiceTest; future UI acceptance tests | PRs #37, #38 | Pending | Service-level evidence available; full manager-facing acceptance pending |
+| SR-15 | LN-09 | Waiting request persistence and uniqueness | Test evidence to be reviewed | PR #41 | Pending | Submitted work; integration and verification pending |
+| UR-03 / SR-16 | LN-10, LN-11 | Renewal eligibility and waiting-request restriction | Renewal and regression tests to be reviewed | PR #42 | Pending | Renewal baseline submitted; complete restriction behavior requires verification |
+| SR-17, SR-18 | QA-07 | Authentication and authorization | LoanAuthorizationMatrixTest, LoanAuthorizationTest | PR #39 | Pending | See Section 3 for verified scope and limitations |
+
+Newly reported maintenance and JPA gateway implementation must be linked to its PR and independently verified after integration.
+
+
 ## 7. Pull Request and Evidence Index
 
 This section records implementation and documentation evidence that can be linked to requirements.
@@ -165,8 +194,14 @@ This section records implementation and documentation evidence that can be linke
 | E-07 | Maintenance workflow and requirements documentation | Maintenance workstream | PRs #5, #8, #10, #11, #12, #14, and #15 | Merged |
 | E-08 | Use Case Diagram | System behavior and functional documentation | PR #13 | Merged |
 | E-09 | Updated Equipment and Maintenance Class Diagram | Equipment and maintenance design | PR #18 | Merged |
-| E-10 | Requirements Traceability Matrix | QA-09 | Current QA-09 PR — number pending | In Review |
-| E-11 | Development and Quality Policies | QA-10 | Pending | In Progress |
+| E-10 | Requirements Traceability Matrix | QA-09 | [PR #19](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/19) | Original matrix merged; current evidence update awaiting review |
+| E-11 | Development and Quality Policies | QA-10 | [PR #20](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/20) | Initial policies merged; final review pending |
+| E-12 | Spring Security implementation, authentication, BCrypt and authorization tests | SR-17, SR-18, NFR-04, QA-07 | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39) | Merged; 13 authorization matrix tests passed within the existing loan endpoint scope |
+| E-13 | JaCoCo coverage report | DEV-03 | [PR #39](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/39) | Initial proposed core coverage 94.64%; overall line coverage 95.53%; final scope confirmation pending |
+| E-14 | Docker packaging, automated test deployment and smoke tests | DEV-02, test deployment | [PR #40](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/40) | [CI #88](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50313678339) passed; backend health UP and four required database tables verified |
+| E-15 | Controlled loan-limit fault injection and defect recovery | DEV-02, FI-01 | [PR #43](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/43) | 13 baseline tests passed; 3 failures detected after injection; [CI #84](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50307365151) failed as expected; [CI #87](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50308124578) passed after revert |
+| E-16 | Initial NFR performance, concurrency and authorization measurements | NFR-01, NFR-02, NFR-04, QA-08 | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | 37 local integration tests passed; [CI #89](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50323988189) passed; measurement limitations documented |
+| E-17 | Usability evaluation procedure and transaction atomicity experiment plan | NFR-03, NFR-05, QA-08 | [PR #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44) | Procedures documented; measured results pending |
 
 ## 8. Verification and Evidence Rules
 
@@ -183,24 +218,24 @@ The following rules apply when updating this matrix:
 
 ## 9. Outstanding Traceability Items
 
-The following items still require evidence or confirmation:
-
 | Item | Required Action |
 |---|---|
-| SR-17 | Link the authorization requirement to the completed test plan and later test execution evidence |
-| SR-18 | Confirm the relevant authentication Jira issue, tests, and implementation PR |
-| NFR-01 | Execute the performance test and record p95 response times |
-| NFR-02 | Execute concurrency tests and record successful and rejected requests |
-| NFR-03 | Confirm participants and record usability task completion results |
-| NFR-04 | Execute the authorization matrix tests and verify HTTP 403 responses and unchanged data |
-| NFR-05 | Execute the 20 fault-injection tests and record database-state results |
-| NFR-01, NFR-02, NFR-03, NFR-05 | Confirm the QA-08 Jira key and replace the KAN-?? placeholder in Section 4 |
-| DEV-01 | Record independent PR review evidence |
-| DEV-02 | Retain successful CI workflow evidence and link it to the relevant PR |
-| DEV-03 | Confirm JaCoCo configuration and record the actual coverage percentage |
-| DEV-04 | Complete secrets and synthetic-data review |
-| QA-09 | Complete review and merge the traceability matrix PR |
-| QA-10 | Complete development and quality policies |
+| SR-17 | Extend authorization verification to newly integrated endpoints and verify database state after rejected operations |
+| SR-18 | Recheck authentication configuration and consistent validation, authorization and conflict error responses for the final integrated release |
+| NFR-01 | Repeat performance measurements using deployed HTTP endpoints and database-backed equipment |
+| NFR-02 | Reverify concurrency integrity after JPA Equipment Gateway integration |
+| NFR-03 | Conduct usability evaluation with at least four non-team participants and record actual results |
+| NFR-04 | Extend the authorization matrix to all implemented protected workflows and verify unchanged database state |
+| NFR-05 | Confirm damaged-return and maintenance-completion integration, then execute 20 rollback experiments |
+| QA-08 | Confirm remaining Jira mapping and complete pending NFR measurements |
+| DEV-01 | Record independent review and approval evidence for applicable pull requests |
+| DEV-02 | Confirm final CI trigger coverage, deployment integration and release verification |
+| DEV-03 | Confirm the core business logic coverage scope and measure the final integrated release |
+| DEV-04 | Complete repository-wide secrets and synthetic-data review |
+| QA-09 | Extend functional implementation traceability and complete review of this update |
+| QA-10 | Review and finalize development and quality policies |
+| Release | Record release identifiers after the verified release is created |
+
 
 ## 10. Update Policy
 
@@ -216,11 +251,13 @@ The following items still require evidence or confirmation:
 
 ## 11. Review Notes
 
-- This matrix is based on the current project documentation and Jira board evidence available on 2026-12-08.
-- The NFRs are based on Project Plan v2.0 DRAFT and have not yet been validated.
-- NFR-03 usability participants are still to be confirmed.
-- NFR measurement results must be recorded with their test conditions and limitations.
-- The 80% core business logic line coverage target is specified separately under DEV-03.
-- NFR-01, NFR-02, NFR-03, and NFR-05 were previously linked to KAN-42 (QA-10) in error. They now point to QA-08 (NFR measurement planning), and its Jira key still needs to be confirmed.
-- Some Jira and pull-request mappings remain pending confirmation; these have deliberately not been invented.
-- Completion of QA-09 means the traceability structure and links are documented. It does not mean that all requirements have already passed verification.
+- Initial traceability baseline established on 2026-12-08 and updated on 2026-12-18.
+- Authentication and authorization implementation evidence is recorded in PR #39.
+- Docker-based test deployment and smoke-test evidence is recorded in PR #40 and CI #88.
+- Controlled fault injection and recovery evidence is recorded in PR #43 and CI runs #84 and #87.
+- Initial NFR measurements are recorded in PR #44 and CI #89.
+- Initial MockMvc performance and service-level concurrency tests do not establish full deployment-level verification.
+- Usability and transaction atomicity measurements remain pending.
+- Equipment gateway integration and newly implemented workflows require independent verification before updating their status.
+- Jira mappings, review approvals and release identifiers must not be invented.
+- Completion of the traceability structure does not imply that every requirement has passed verification.
