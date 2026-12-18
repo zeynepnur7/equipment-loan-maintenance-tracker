@@ -1,4 +1,3 @@
-
 package com.equipmenttracker.loan;
 
 import java.time.LocalDate;

@@ -1,4 +1,3 @@
-
 package com.equipmenttracker.maintenance;
 
 import java.time.LocalDateTime;
