@@ -133,4 +133,42 @@ class LoanTest {
     void returnCondition_fromString_returnsNullForInvalidValues(String input) {
         assertThat(ReturnCondition.fromString(input)).isNull();
     }
+
+    @Test
+    void renew_fromActiveUnrenewedLoan_extendsDueDateAndSetsRenewed() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", LOAN_DATE, DUE_DATE);
+        LocalDate extended = DUE_DATE.plusDays(7);
+
+        loan.renew(extended);
+
+        assertThat(loan.getDueDate()).isEqualTo(extended);
+        assertThat(loan.isRenewed()).isTrue();
+    }
+
+    @Test
+    void renew_whenAlreadyRenewed_throwsIllegalStateException() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", LOAN_DATE, DUE_DATE);
+        loan.renew(DUE_DATE.plusDays(7));
+
+        assertThatThrownBy(() -> loan.renew(DUE_DATE.plusDays(14)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void renew_whenNotActive_throwsIllegalStateException() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", LOAN_DATE, DUE_DATE);
+        loan.markReturnRequested();
+
+        assertThatThrownBy(() -> loan.renew(DUE_DATE.plusDays(7)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void renew_withInvalidNewDueDate_throwsIllegalArgumentException() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", LOAN_DATE, DUE_DATE);
+
+        assertThatThrownBy(() -> loan.renew(DUE_DATE))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(loan.isRenewed()).isFalse();
+    }
 }

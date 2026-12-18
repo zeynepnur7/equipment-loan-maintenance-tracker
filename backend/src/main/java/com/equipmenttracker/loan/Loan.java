@@ -155,6 +155,22 @@ public class Loan {
         this.returnCondition = returnCondition;
     }
 
+    public void renew(LocalDate newDueDate) {
+        if (this.status != LoanStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Cannot renew loan in status: " + this.status);
+        }
+        if (this.renewed) {
+            throw new IllegalStateException("Loan has already been renewed.");
+        }
+        if (newDueDate == null || !newDueDate.isAfter(this.dueDate)) {
+            throw new IllegalArgumentException(
+                    "New due date must be after the current due date.");
+        }
+        this.dueDate = newDueDate;
+        this.renewed = true;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "return_condition", length = 16)
     private ReturnCondition returnCondition;

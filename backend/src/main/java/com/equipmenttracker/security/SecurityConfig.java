@@ -18,33 +18,36 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-            .httpBasic(Customizer.withDefaults())
+                .httpBasic(Customizer.withDefaults())
 
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS))
 
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                .requestMatchers(
-                    HttpMethod.POST, "/api/loans")
-                .hasRole("BORROWER")
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/loans")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/loans/*/return-request")
-                .hasRole("BORROWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/loans/*/return-request")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/loans/*/return-confirm")
-                .hasRole("LAB_MANAGER")
-                
-                .requestMatchers(HttpMethod.GET, "/api/csrf")
-                .authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/loans/*/return-confirm")
+                        .hasRole("LAB_MANAGER")
 
-                .anyRequest().denyAll()
-            );
+                        .requestMatchers(HttpMethod.GET, "/api/csrf")
+                        .authenticated()
+
+                        .requestMatchers(HttpMethod.POST, "/api/loans/*/renew")
+                        .hasRole("BORROWER")
+
+                        .anyRequest().denyAll()
+                );
 
         return http.build();
     }

@@ -56,6 +56,17 @@ public class LoanController {
                         getRole(authentication)));
     }
 
+    @PostMapping("/{loanId}/renew")
+    public ResponseEntity<LoanResponse> renewLoan(
+            @PathVariable String loanId,
+            Authentication authentication) {
+        LoanResponse response = loanService.renewLoan(
+                loanId,
+                authentication.getName(),
+                getRole(authentication));
+        return ResponseEntity.ok(response);
+    }
+
 private static final String ROLE_PREFIX = "ROLE_";
 
 private String getRole(Authentication authentication) {
