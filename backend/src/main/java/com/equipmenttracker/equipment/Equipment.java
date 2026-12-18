@@ -78,4 +78,9 @@ public class Equipment {
     public void setSerialNumber(String serialNumber) { this.serialNumber = serialNumber; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public void changeStatus(EquipmentStatus newStatus) {
+    EquipmentStatusTransitions.validate(this.status, newStatus);
+    this.status = newStatus;
+  }
 }

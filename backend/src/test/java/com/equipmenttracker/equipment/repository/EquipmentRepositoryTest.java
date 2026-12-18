@@ -90,4 +90,25 @@ class EquipmentRepositoryTest {
         assertThat(repository.findByStatusAndCategoryIgnoreCase(EquipmentStatus.AVAILABLE, "ELECTRONICS"))
                 .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
     }
+@Test
+void findByIdForUpdateReturnsExistingEquipment() {
+    repository.saveAndFlush(
+            newEquipment("EQ-LOCK-001", "SN-LOCK-001"));
+
+    Equipment found = repository
+            .findByIdForUpdate("EQ-LOCK-001")
+            .orElseThrow();
+
+    assertThat(found.getEquipmentId())
+            .isEqualTo("EQ-LOCK-001");
+
+    assertThat(found.getStatus())
+            .isEqualTo(EquipmentStatus.AVAILABLE);
+    }
+
+@Test
+void findByIdForUpdateReturnsEmptyForMissingEquipment() {
+    assertThat(repository.findByIdForUpdate("EQ-NOT-FOUND"))
+            .isEmpty();
+    }
 }
