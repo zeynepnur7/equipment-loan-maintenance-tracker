@@ -59,12 +59,19 @@ public class EquipmentService {
         requireText(request.category(), "category");
         requireText(request.location(), "location");
 
+        String serialNumber = normalizeBlankToNull(request.serialNumber());
+        if (serialNumber != null
+                && repository.existsBySerialNumberAndEquipmentIdNot(serialNumber, equipmentId)) {
+            throw new DuplicateEquipmentException(
+                    "Serial number already exists: " + serialNumber);
+        }
+
         equipment.updateDetails(
                 request.name(),
                 request.category(),
                 request.location(),
                 request.description(),
-                request.serialNumber());
+                serialNumber);
         return repository.save(equipment);
     }
 
