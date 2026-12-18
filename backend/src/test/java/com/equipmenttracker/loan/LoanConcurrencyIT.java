@@ -104,6 +104,70 @@ class LoanConcurrencyIT {
                 .contains(EquipmentStatus.LOANED);
     }
 
+    @org.junit.jupiter.api.RepeatedTest(10)
+    void nfr02_twentyConcurrentRequests_createExactlyOneActiveLoan()
+            throws InterruptedException {
+
+        int requestCount = 20;
+        String equipmentId = "EQ-NFR02";
+
+        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+
+        LocalDate dueDate = LocalDate.now().plusDays(7);
+        CreateLoanRequest request = new CreateLoanRequest(equipmentId, dueDate);
+
+        CountDownLatch readyLatch = new CountDownLatch(requestCount);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(requestCount);
+
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger conflictCount = new AtomicInteger(0);
+
+        ExecutorService executor =
+                Executors.newFixedThreadPool(requestCount);
+
+        try {
+            for (int i = 0; i < requestCount; i++) {
+                executor.submit(createBorrowerTask(
+                        "BORROWER-NFR02-" + i,
+                        request,
+                        readyLatch,
+                        startLatch,
+                        doneLatch,
+                        successCount,
+                        conflictCount));
+            }
+
+            assertThat(readyLatch.await(10, TimeUnit.SECONDS))
+                    .isTrue();
+
+            startLatch.countDown();
+
+            assertThat(doneLatch.await(60, TimeUnit.SECONDS))
+                    .isTrue();
+
+        } finally {
+            executor.shutdownNow();
+            assertThat(executor.awaitTermination(10, TimeUnit.SECONDS))
+                    .isTrue();
+        }
+
+        assertThat(successCount.get()).isEqualTo(1);
+        assertThat(conflictCount.get()).isEqualTo(19);
+
+        assertThat(loanRepository.count()).isEqualTo(1);
+
+        assertThat(loanRepository.findAll())
+                .singleElement()
+                .satisfies(loan ->
+                        assertThat(loan.getStatus())
+                                .isEqualTo(LoanStatus.ACTIVE));
+
+        assertThat(equipmentGateway.findStatusById(equipmentId))
+                .contains(EquipmentStatus.LOANED);
+    }
+
+
     private Runnable createBorrowerTask(
             String borrowerId,
             CreateLoanRequest request,
