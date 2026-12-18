@@ -72,7 +72,7 @@ public class EquipmentService {
                 request.location(),
                 request.description(),
                 serialNumber);
-        return repository.save(equipment);
+        return saveHandlingUniqueViolation(equipment);
     }
 
     public Equipment create(CreateEquipmentRequest request) {
@@ -98,16 +98,7 @@ public class EquipmentService {
         equipment.setDescription(request.description());
         equipment.setSerialNumber(serialNumber);
         
-        try {
-            return repository.save(equipment);
-        } catch (DataIntegrityViolationException e) {
-            // The database constraints remain the final protection (e.g. concurrent requests).
-            if (isUniqueViolation(e)) {
-                throw new DuplicateEquipmentException(
-                        "Equipment ID or serial number already exists", e);
-            }
-            throw e;
-        }
+            return saveHandlingUniqueViolation(equipment);
     }
 
     private static void requireText(String value, String field) {
@@ -127,6 +118,19 @@ public class EquipmentService {
             }
         }
         return false;
+    }
+
+    private Equipment saveHandlingUniqueViolation(Equipment equipment) {
+        try {
+            return repository.save(equipment);
+        } catch (DataIntegrityViolationException e) {
+            // The database constraints remain the final protection (e.g. concurrent requests).
+            if (isUniqueViolation(e)) {
+                throw new DuplicateEquipmentException(
+                        "Equipment ID or serial number already exists", e);
+            }
+            throw e;
+        }
     }
 }
 
