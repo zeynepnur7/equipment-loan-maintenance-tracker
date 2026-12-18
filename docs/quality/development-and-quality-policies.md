@@ -47,6 +47,29 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 
 **Verification evidence:** JaCoCo coverage reports showing the line coverage of core business logic.
 
+**Measurement scope:** Core domain and service classes: `Equipment`, `EquipmentStatusTransitions`, `EquipmentService`, `Loan`, `LoanService`, `OverdueService`, and `MaintenanceRecord`.
+
+**Exclusions:** Configuration, controllers, DTOs, repository adapters, application entry point, and other supporting non-core classes are outside this class-level measurement.
+
+**Verification results (2026-12-18):**
+
+| Metric | Result |
+|---|---:|
+| Required core line coverage | 80% |
+| Measured core line coverage | 94.64% |
+| Overall line coverage | 95.53% |
+| Overall instruction coverage | 96% |
+| Overall branch coverage | 99% |
+| Surefire tests passed | 158 |
+| Failsafe integration tests passed | 24 |
+| Total tests passed | 182 |
+| Failures, errors and skipped tests | 0 |
+
+**Result:** The measured coverage exceeds the DEV-03 threshold for the current PR snapshot. The listed class-level scope should be confirmed by the team and retained for subsequent measurements.
+
+**CI evidence:** [Backend CI #76 - Successful attempt](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50170612850/attempts/2).
+
+**Evidence artifact:** `backend-test-and-coverage-reports`, including JaCoCo, Surefire and Failsafe reports.
 ### DEV-04 — Repository Security and Data Policy
 
 - Credentials, passwords, API keys, tokens, and other secrets must never be committed to the repository.
@@ -72,7 +95,7 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 |---|---|---|
 | DEV-01 | Independent PR approval | Pending verification |
 | DEV-02 | CI pipeline and required merge checks | CI implemented; merge protection pending verification |
-| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | Pending |
+| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | Target met (94.64%); scope confirmation pending |
 | DEV-04 | Secret-handling and synthetic-data review | Pending |
 
 ## 5. Update Policy
