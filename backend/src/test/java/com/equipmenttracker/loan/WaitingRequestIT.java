@@ -6,14 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
-@Transactional
 class WaitingRequestIT {
 
     @Autowired
@@ -26,10 +26,19 @@ class WaitingRequestIT {
     private LoanService loanService;
 
     @Autowired
+    private LoanRepository loanRepository;
+
+    @Autowired
     private InMemoryEquipmentGateway equipmentGateway;
 
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
+
+    @AfterEach
+    void tearDown() {
+        waitingRequestRepository.deleteAll();
+        loanRepository.deleteAll();
+    }
 
     @Test
     void borrowerCanCreateOneOpenWaitingRequestForLoanedItemAndDuplicateIsRejected() {
@@ -77,5 +86,45 @@ class WaitingRequestIT {
                     assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(loanEx.getCode()).isEqualTo("CANNOT_WAIT_FOR_OWN_LOAN");
                 });
+    }
+
+    @Test
+    void databasePartialUniqueIndexRejectsDuplicateOpenRequests() {
+        String equipmentId = "EQ-" + UUID.randomUUID();
+        String borrowerId = "BORROWER-" + UUID.randomUUID();
+
+        waitingRequestRepository.saveAndFlush(new WaitingRequest(equipmentId, borrowerId));
+
+        assertThatThrownBy(() -> waitingRequestRepository.saveAndFlush(
+                new WaitingRequest(equipmentId, borrowerId)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasStackTraceContaining("uq_open_waiting_request_per_user_equipment");
+    }
+
+    @Test
+    void creatingLoanClosesBorrowersOpenWaitingRequestInSameTransaction() {
+        String equipmentId = "EQ-" + UUID.randomUUID();
+        String firstBorrower = "BORROWER-A-" + UUID.randomUUID();
+        String waiter = "BORROWER-B-" + UUID.randomUUID();
+
+        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+        userCategoryGateway.register(firstBorrower, UserCategory.STUDENT);
+        userCategoryGateway.register(waiter, UserCategory.STUDENT);
+
+        LoanResponse firstLoan = loanService.createLoan(
+                firstBorrower, "BORROWER", new CreateLoanRequest(equipmentId, LocalDate.now().plusDays(5)));
+
+        WaitingRequestResponse waitingRequest = waitingRequestService.createWaitingRequest(
+                waiter, "BORROWER", new CreateWaitingRequest(equipmentId));
+
+        loanService.confirmReturn(
+                firstLoan.loanId(), new ConfirmReturnRequest("GOOD"), "LAB_MANAGER");
+
+        loanService.createLoan(
+                waiter, "BORROWER", new CreateLoanRequest(equipmentId, LocalDate.now().plusDays(5)));
+
+        WaitingRequest reloaded = waitingRequestRepository.findById(waitingRequest.waitingRequestId())
+                .orElseThrow();
+        assertThat(reloaded.getStatus()).isEqualTo(WaitingRequestStatus.CLOSED);
     }
 }

@@ -52,6 +52,10 @@ public class WaitingRequest {
         this.createdAt = LocalDateTime.now();
     }
 
+    public void close() {
+        this.status = WaitingRequestStatus.CLOSED;
+    }
+
     public String getWaitingRequestId() {
         return waitingRequestId;
     }

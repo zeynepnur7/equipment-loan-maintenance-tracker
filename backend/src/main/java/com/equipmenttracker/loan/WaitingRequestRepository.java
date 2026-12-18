@@ -1,5 +1,6 @@
 package com.equipmenttracker.loan;
 
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface WaitingRequestRepository extends JpaRepository<WaitingRequest, String> {
@@ -10,6 +11,11 @@ public interface WaitingRequestRepository extends JpaRepository<WaitingRequest, 
             WaitingRequestStatus status);
 
     boolean existsByEquipmentIdAndBorrowerIdNotAndStatus(
+            String equipmentId,
+            String borrowerId,
+            WaitingRequestStatus status);
+
+    Optional<WaitingRequest> findByEquipmentIdAndBorrowerIdAndStatus(
             String equipmentId,
             String borrowerId,
             WaitingRequestStatus status);

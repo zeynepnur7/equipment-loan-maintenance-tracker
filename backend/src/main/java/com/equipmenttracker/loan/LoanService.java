@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,16 +23,28 @@ public class LoanService {
     private final EquipmentGateway equipmentGateway;
     private final UserCategoryGateway userCategoryGateway;
     private final Clock clock;
+    private final WaitingRequestRepository waitingRequestRepository;
 
     public LoanService(
             LoanRepository loanRepository,
             EquipmentGateway equipmentGateway,
             UserCategoryGateway userCategoryGateway,
             Clock clock) {
+        this(loanRepository, equipmentGateway, userCategoryGateway, clock, null);
+    }
+
+    @Autowired
+    public LoanService(
+            LoanRepository loanRepository,
+            EquipmentGateway equipmentGateway,
+            UserCategoryGateway userCategoryGateway,
+            Clock clock,
+            WaitingRequestRepository waitingRequestRepository) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
         this.userCategoryGateway = userCategoryGateway;
         this.clock = clock;
+        this.waitingRequestRepository = waitingRequestRepository;
     }
 
     @Transactional
@@ -82,7 +95,18 @@ public class LoanService {
             throw ex;
         }
 
+        if (waitingRequestRepository != null) {
+            waitingRequestRepository
+                    .findByEquipmentIdAndBorrowerIdAndStatus(
+                            request.equipmentId(), borrowerId, WaitingRequestStatus.OPEN)
+                    .ifPresent(waitingRequest -> {
+                        waitingRequest.close();
+                        waitingRequestRepository.saveAndFlush(waitingRequest);
+                    });
+        }
+
         equipmentGateway.updateStatus(request.equipmentId(), EquipmentStatus.LOANED);
+
         return LoanResponse.from(saved);
     }
 
