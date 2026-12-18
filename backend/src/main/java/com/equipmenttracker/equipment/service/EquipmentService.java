@@ -54,6 +54,11 @@ public class EquipmentService {
 
     public Equipment update(String equipmentId, UpdateEquipmentRequest request) {
         Equipment equipment = getById(equipmentId);
+
+        requireText(request.name(), "name");
+        requireText(request.category(), "category");
+        requireText(request.location(), "location");
+
         equipment.updateDetails(
                 request.name(),
                 request.category(),
