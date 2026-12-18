@@ -53,7 +53,14 @@ public class EquipmentService {
     }
 
     public Equipment update(String equipmentId, UpdateEquipmentRequest request) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Equipment equipment = getById(equipmentId);
+        equipment.updateDetails(
+                request.name(),
+                request.category(),
+                request.location(),
+                request.description(),
+                request.serialNumber());
+        return repository.save(equipment);
     }
 
     public Equipment create(CreateEquipmentRequest request) {
