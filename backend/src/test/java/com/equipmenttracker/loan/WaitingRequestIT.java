@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,19 +25,11 @@ class WaitingRequestIT {
     private LoanService loanService;
 
     @Autowired
-    private LoanRepository loanRepository;
-
-    @Autowired
     private InMemoryEquipmentGateway equipmentGateway;
 
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
 
-    @AfterEach
-    void tearDown() {
-        waitingRequestRepository.deleteAll();
-        loanRepository.deleteAll();
-    }
 
     @Test
     void borrowerCanCreateOneOpenWaitingRequestForLoanedItemAndDuplicateIsRejected() {

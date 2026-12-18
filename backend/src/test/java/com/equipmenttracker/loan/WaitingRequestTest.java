@@ -35,4 +35,15 @@ class WaitingRequestTest {
         assertThatThrownBy(() -> new WaitingRequest("EQ-1", borrowerId))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void close_transitionsOpenToClosedAndIsIdempotent() {
+        WaitingRequest request = new WaitingRequest("EQ-1", "BORROWER-2");
+
+        request.close();
+        assertThat(request.getStatus()).isEqualTo(WaitingRequestStatus.CLOSED);
+
+        request.close();
+        assertThat(request.getStatus()).isEqualTo(WaitingRequestStatus.CLOSED);
+    }
 }
