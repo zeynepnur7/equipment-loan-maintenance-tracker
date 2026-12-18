@@ -21,6 +21,10 @@ import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 
 @ExtendWith(MockitoExtension.class)
 class LoanControllerTest {
@@ -43,8 +47,13 @@ class LoanControllerTest {
 
     @BeforeEach
     void setUp() {
+        ObjectMapper objectMapper = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
         mockMvc = MockMvcBuilders.standaloneSetup(new LoanController(loanService))
                 .setControllerAdvice(new LoanExceptionHandler())
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
     }
 
@@ -188,5 +197,28 @@ class LoanControllerTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_EQUIPMENT_TRANSITION"));
+    }
+
+    @Test
+    void renewLoan_returns200AndExtendedDueDate() throws Exception {
+        LoanResponse renewed = new LoanResponse(
+                "LN-1",
+                "EQ-1",
+                "BORROWER-1",
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 6, 15),
+                LoanStatus.ACTIVE,
+                null,
+                true);
+        when(loanService.renewLoan("LN-1", "BORROWER-1", "BORROWER")).thenReturn(renewed);
+
+        mockMvc.perform(post("/api/loans/LN-1/renew")
+                        .principal(authentication("BORROWER-1", "BORROWER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.loanId").value("LN-1"))
+                .andExpect(jsonPath("$.dueDate").value("2026-06-15"))
+                .andExpect(jsonPath("$.renewed").value(true));
+
+        verify(loanService).renewLoan("LN-1", "BORROWER-1", "BORROWER");
     }
 }
