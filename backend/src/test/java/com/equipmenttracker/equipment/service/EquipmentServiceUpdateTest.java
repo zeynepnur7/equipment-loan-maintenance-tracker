@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.sql.SQLException;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
@@ -131,5 +133,30 @@ class EquipmentServiceUpdateTest {
 
         assertThat(updated.getSerialNumber()).isNull();
         verify(repository, never()).existsBySerialNumberAndEquipmentIdNot(any(), any());
+    }
+
+    @Test
+    void updateTranslatesUniqueViolationToDuplicateError() { // concurrent duplicate serial number
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.save(any(Equipment.class)))
+                .thenThrow(new DataIntegrityViolationException(
+                        "unique constraint violated",
+                        new SQLException("duplicate key value", "23505")));
+
+        assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("already exists");
+    }
+
+    @Test
+    void updateDoesNotMaskOtherIntegrityViolationsAsDuplicate() {
+        DataIntegrityViolationException notNullViolation = new DataIntegrityViolationException(
+                "not-null constraint violated",
+                new SQLException("null value in column", "23502"));
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.save(any(Equipment.class))).thenThrow(notNullViolation);
+
+        assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
+                .isSameAs(notNullViolation);
     }
 }
