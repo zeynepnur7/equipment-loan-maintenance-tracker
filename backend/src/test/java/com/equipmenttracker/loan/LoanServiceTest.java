@@ -35,6 +35,9 @@ class LoanServiceTest {
     @Mock
     private UserCategoryGateway userCategoryGateway;
 
+    @Mock
+    private WaitingRequestRepository waitingRequestRepository;
+
     @Spy
     private Clock clock = Clock.systemDefaultZone();
 
@@ -136,5 +139,49 @@ class LoanServiceTest {
 
         assertThatThrownBy(() -> loanService.createLoan("USER-1", "BORROWER", request))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void createLoan_closesExistingOpenWaitingRequestForBorrower() {
+        String equipmentId = "EQ-005";
+        LocalDate dueDate = LocalDate.now().plusDays(7);
+        CreateLoanRequest request = new CreateLoanRequest(equipmentId, dueDate);
+        WaitingRequest openRequest = new WaitingRequest(equipmentId, "USER-1");
+
+        when(equipmentGateway.findStatusById(equipmentId))
+                .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("USER-1"))
+                .thenReturn(UserCategory.STUDENT);
+        when(loanRepository.saveAndFlush(any(Loan.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(waitingRequestRepository.findByEquipmentIdAndBorrowerIdAndStatus(
+                equipmentId, "USER-1", WaitingRequestStatus.OPEN))
+                .thenReturn(Optional.of(openRequest));
+
+        loanService.createLoan("USER-1", "BORROWER", request);
+
+        assertThat(openRequest.getStatus()).isEqualTo(WaitingRequestStatus.CLOSED);
+        verify(waitingRequestRepository).saveAndFlush(openRequest);
+    }
+
+    @Test
+    void createLoan_doesNotSaveWaitingRequestWhenNoneExists() {
+        String equipmentId = "EQ-006";
+        LocalDate dueDate = LocalDate.now().plusDays(7);
+        CreateLoanRequest request = new CreateLoanRequest(equipmentId, dueDate);
+
+        when(equipmentGateway.findStatusById(equipmentId))
+                .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
+        when(userCategoryGateway.findCategoryByUserId("USER-1"))
+                .thenReturn(UserCategory.STUDENT);
+        when(loanRepository.saveAndFlush(any(Loan.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(waitingRequestRepository.findByEquipmentIdAndBorrowerIdAndStatus(
+                equipmentId, "USER-1", WaitingRequestStatus.OPEN))
+                .thenReturn(Optional.empty());
+
+        loanService.createLoan("USER-1", "BORROWER", request);
+
+        verify(waitingRequestRepository, never()).saveAndFlush(any());
     }
 }
