@@ -52,6 +52,29 @@ public class EquipmentService {
         return repository.findAll();
     }
 
+    public Equipment update(String equipmentId, UpdateEquipmentRequest request) {
+        Equipment equipment = getById(equipmentId);
+
+        requireText(request.name(), "name");
+        requireText(request.category(), "category");
+        requireText(request.location(), "location");
+
+        String serialNumber = normalizeBlankToNull(request.serialNumber());
+        if (serialNumber != null
+                && repository.existsBySerialNumberAndEquipmentIdNot(serialNumber, equipmentId)) {
+            throw new DuplicateEquipmentException(
+                    "Serial number already exists: " + serialNumber);
+        }
+
+        equipment.updateDetails(
+                request.name(),
+                request.category(),
+                request.location(),
+                request.description(),
+                serialNumber);
+        return saveHandlingUniqueViolation(equipment);
+    }
+
     public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
@@ -75,16 +98,7 @@ public class EquipmentService {
         equipment.setDescription(request.description());
         equipment.setSerialNumber(serialNumber);
         
-        try {
-            return repository.save(equipment);
-        } catch (DataIntegrityViolationException e) {
-            // The database constraints remain the final protection (e.g. concurrent requests).
-            if (isUniqueViolation(e)) {
-                throw new DuplicateEquipmentException(
-                        "Equipment ID or serial number already exists", e);
-            }
-            throw e;
-        }
+            return saveHandlingUniqueViolation(equipment);
     }
 
     private static void requireText(String value, String field) {
@@ -104,6 +118,19 @@ public class EquipmentService {
             }
         }
         return false;
+    }
+
+    private Equipment saveHandlingUniqueViolation(Equipment equipment) {
+        try {
+            return repository.save(equipment);
+        } catch (DataIntegrityViolationException e) {
+            // The database constraints remain the final protection (e.g. concurrent requests).
+            if (isUniqueViolation(e)) {
+                throw new DuplicateEquipmentException(
+                        "Equipment ID or serial number already exists", e);
+            }
+            throw e;
+        }
     }
 }
 

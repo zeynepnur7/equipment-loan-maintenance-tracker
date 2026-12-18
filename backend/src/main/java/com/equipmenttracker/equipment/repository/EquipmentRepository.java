@@ -16,4 +16,6 @@ public interface EquipmentRepository extends JpaRepository<Equipment, String> {
     List<Equipment> findByCategoryIgnoreCase(String category);
 
     List<Equipment> findByStatusAndCategoryIgnoreCase(EquipmentStatus status, String category);
+    boolean existsBySerialNumberAndEquipmentIdNot(String serialNumber, String equipmentId);
+
 }

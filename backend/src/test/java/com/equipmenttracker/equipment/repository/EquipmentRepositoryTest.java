@@ -3,6 +3,8 @@ package com.equipmenttracker.equipment.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -90,4 +92,32 @@ class EquipmentRepositoryTest {
         assertThat(repository.findByStatusAndCategoryIgnoreCase(EquipmentStatus.AVAILABLE, "ELECTRONICS"))
                 .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
     }
+
+    @Test
+    void serialNumberCheckIgnoresTheEquipmentItself() { // SR-EQ-24
+        repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        repository.saveAndFlush(newEquipment("EQ-002", "SN-002"));
+
+        assertThat(repository.existsBySerialNumberAndEquipmentIdNot("SN-001", "EQ-001")).isFalse();
+        assertThat(repository.existsBySerialNumberAndEquipmentIdNot("SN-001", "EQ-002")).isTrue();
+    }
+
+    @Test
+    void updateDetailsPersistsChangesAndRefreshesUpdatedAt() throws InterruptedException { // AC-EQ-09, SR-EQ-16
+        Equipment saved = repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        Instant createdAt = saved.getCreatedAt();
+        Instant firstUpdatedAt = saved.getUpdatedAt();
+
+        Thread.sleep(5);
+        saved.updateDetails("Arduino Mega Kit", "Computing", "Laboratory 3", "Extended kit", "SN-002");
+        repository.saveAndFlush(saved);
+
+        Equipment found = repository.findById("EQ-001").orElseThrow();
+        assertThat(found.getName()).isEqualTo("Arduino Mega Kit");
+        assertThat(found.getSerialNumber()).isEqualTo("SN-002");
+        assertThat(found.getCreatedAt()).isEqualTo(createdAt);
+        assertThat(found.getUpdatedAt()).isAfter(firstUpdatedAt);
+    }
+
+
 }
