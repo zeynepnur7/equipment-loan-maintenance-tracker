@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -100,5 +102,34 @@ class EquipmentServiceUpdateTest {
         assertThat(equipment.getCategory()).isEqualTo("Electronics");
         assertThat(equipment.getLocation()).isEqualTo("Laboratory 2");
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void updateRejectsSerialNumberUsedByAnotherEquipment() { // SR-EQ-24
+        Equipment equipment = existingEquipment();
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.existsBySerialNumberAndEquipmentIdNot("SN-002", "EQ-001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("SN-002");
+
+        assertThat(equipment.getName()).isEqualTo("Arduino Uno Kit");
+        assertThat(equipment.getSerialNumber()).isNull();
+        verify(repository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  "})
+    void updateStoresBlankSerialNumberAsNull(String serialNumber) { // SR-EQ-24
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment updated = service.update("EQ-001", new UpdateEquipmentRequest(
+                "Arduino Mega Kit", "Computing", "Laboratory 3", null, serialNumber));
+
+        assertThat(updated.getSerialNumber()).isNull();
+        verify(repository, never()).existsBySerialNumberAndEquipmentIdNot(any(), any());
     }
 }
