@@ -3,9 +3,13 @@ package com.equipmenttracker.loan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,11 +29,42 @@ class WaitingRequestIT {
     private LoanService loanService;
 
     @Autowired
-    private InMemoryEquipmentGateway equipmentGateway;
+    private LoanRepository loanRepository;
+
+    @Autowired
+    private EquipmentRepository equipmentRepository;
 
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
 
+    private final List<String> createdEquipmentIds = new ArrayList<>();
+
+    private void createAvailableEquipment(String equipmentId) {
+        createdEquipmentIds.add(equipmentId);
+        equipmentRepository.saveAndFlush(
+                new Equipment(
+                        equipmentId,
+                        "Test Equipment",
+                        "Electronics",
+                        "Test Laboratory"));
+    }
+
+    @AfterEach
+    void cleanUp() {
+        if (createdEquipmentIds.isEmpty()) {
+            return;
+        }
+        waitingRequestRepository.deleteAll(
+                waitingRequestRepository.findAll().stream()
+                        .filter(wr -> createdEquipmentIds.contains(wr.getEquipmentId()))
+                        .toList());
+        loanRepository.deleteAll(
+                loanRepository.findAll().stream()
+                        .filter(loan -> createdEquipmentIds.contains(loan.getEquipmentId()))
+                        .toList());
+        equipmentRepository.deleteAllById(createdEquipmentIds);
+        createdEquipmentIds.clear();
+    }
 
     @Test
     void borrowerCanCreateOneOpenWaitingRequestForLoanedItemAndDuplicateIsRejected() {
@@ -37,7 +72,7 @@ class WaitingRequestIT {
         String ownerId = "BORROWER-A-" + UUID.randomUUID();
         String waiterId = "BORROWER-B-" + UUID.randomUUID();
 
-        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(equipmentId);
         userCategoryGateway.register(ownerId, UserCategory.STUDENT);
         loanService.createLoan(
                 ownerId, "BORROWER", new CreateLoanRequest(equipmentId, LocalDate.now().plusDays(5)));
@@ -64,7 +99,7 @@ class WaitingRequestIT {
         String equipmentId = "EQ-" + UUID.randomUUID();
         String ownerId = "BORROWER-A-" + UUID.randomUUID();
 
-        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(equipmentId);
         userCategoryGateway.register(ownerId, UserCategory.STUDENT);
         loanService.createLoan(
                 ownerId, "BORROWER", new CreateLoanRequest(equipmentId, LocalDate.now().plusDays(5)));
@@ -83,6 +118,7 @@ class WaitingRequestIT {
     void databasePartialUniqueIndexRejectsDuplicateOpenRequests() {
         String equipmentId = "EQ-" + UUID.randomUUID();
         String borrowerId = "BORROWER-" + UUID.randomUUID();
+        createdEquipmentIds.add(equipmentId);
 
         waitingRequestRepository.saveAndFlush(new WaitingRequest(equipmentId, borrowerId));
 
@@ -98,7 +134,7 @@ class WaitingRequestIT {
         String firstBorrower = "BORROWER-A-" + UUID.randomUUID();
         String waiter = "BORROWER-B-" + UUID.randomUUID();
 
-        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(equipmentId);
         userCategoryGateway.register(firstBorrower, UserCategory.STUDENT);
         userCategoryGateway.register(waiter, UserCategory.STUDENT);
 
