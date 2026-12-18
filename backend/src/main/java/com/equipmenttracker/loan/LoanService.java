@@ -97,7 +97,7 @@ public class LoanService {
 
     private void validateBorrowingLimit(String borrowerId, UserCategory category) {
         long activeCount = loanRepository.countByBorrowerIdAndStatusIn(borrowerId, ACTIVE_LOAN_STATUSES);
-        if (activeCount >= category.getMaxActiveLoans()) {
+        if (activeCount > category.getMaxActiveLoans()) {
             throw new LoanException(
                     HttpStatus.CONFLICT,
                     "LIMIT_REACHED",
