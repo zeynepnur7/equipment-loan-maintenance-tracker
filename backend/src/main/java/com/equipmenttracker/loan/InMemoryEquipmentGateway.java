@@ -4,9 +4,9 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Component;
 
-@Component
+
+
 public class InMemoryEquipmentGateway implements EquipmentGateway {
 
     private final Map<String, EquipmentStatus> statuses = new ConcurrentHashMap<>();
