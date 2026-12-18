@@ -1,4 +1,3 @@
-
 package com.equipmenttracker.maintenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
