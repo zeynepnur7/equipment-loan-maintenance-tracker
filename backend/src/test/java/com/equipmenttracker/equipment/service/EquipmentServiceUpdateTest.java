@@ -8,9 +8,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -64,6 +68,37 @@ class EquipmentServiceUpdateTest {
                 .isInstanceOf(EquipmentNotFoundException.class)
                 .hasMessageContaining("EQ-404");
 
+        verify(repository, never()).save(any());
+    }
+
+    private static UpdateEquipmentRequest request(String name, String category, String location) {
+        return new UpdateEquipmentRequest(name, category, location, "Extended kit", "SN-002");
+    }
+
+    static Stream<Arguments> missingRequiredFields() {
+        return Stream.of(
+                Arguments.of(request(null, "Computing", "Laboratory 3"), "name"),
+                Arguments.of(request("  ", "Computing", "Laboratory 3"), "name"),
+                Arguments.of(request("Arduino Mega Kit", null, "Laboratory 3"), "category"),
+                Arguments.of(request("Arduino Mega Kit", "  ", "Laboratory 3"), "category"),
+                Arguments.of(request("Arduino Mega Kit", "Computing", null), "location"),
+                Arguments.of(request("Arduino Mega Kit", "Computing", "  "), "location"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("missingRequiredFields")
+    void updateRejectsMissingRequiredFieldsAndKeepsPreviousValues(
+            UpdateEquipmentRequest request, String field) { // AC-EQ-10
+        Equipment equipment = existingEquipment();
+        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+
+        assertThatThrownBy(() -> service.update("EQ-001", request))
+                .isInstanceOf(InvalidEquipmentException.class)
+                .hasMessageContaining(field);
+
+        assertThat(equipment.getName()).isEqualTo("Arduino Uno Kit");
+        assertThat(equipment.getCategory()).isEqualTo("Electronics");
+        assertThat(equipment.getLocation()).isEqualTo("Laboratory 2");
         verify(repository, never()).save(any());
     }
 }
