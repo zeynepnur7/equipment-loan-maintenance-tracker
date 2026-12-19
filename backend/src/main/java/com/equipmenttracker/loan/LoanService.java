@@ -22,16 +22,19 @@ public class LoanService {
     private final EquipmentGateway equipmentGateway;
     private final UserCategoryGateway userCategoryGateway;
     private final Clock clock;
+    private final WaitingRequestRepository waitingRequestRepository;
 
     public LoanService(
             LoanRepository loanRepository,
             EquipmentGateway equipmentGateway,
             UserCategoryGateway userCategoryGateway,
-            Clock clock) {
+            Clock clock,
+            WaitingRequestRepository waitingRequestRepository) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
         this.userCategoryGateway = userCategoryGateway;
         this.clock = clock;
+        this.waitingRequestRepository = waitingRequestRepository;
     }
 
     @Transactional
@@ -82,7 +85,16 @@ public class LoanService {
             throw ex;
         }
 
+        waitingRequestRepository
+                .findByEquipmentIdAndBorrowerIdAndStatus(
+                        request.equipmentId(), borrowerId, WaitingRequestStatus.OPEN)
+                .ifPresent(waitingRequest -> {
+                    waitingRequest.close();
+                    waitingRequestRepository.saveAndFlush(waitingRequest);
+                });
+
         equipmentGateway.updateStatus(request.equipmentId(), EquipmentStatus.LOANED);
+
         return LoanResponse.from(saved);
     }
 
