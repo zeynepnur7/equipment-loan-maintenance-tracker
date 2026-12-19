@@ -10,14 +10,15 @@ as defined in Section 6.3 of the revised team Kanban plan.
 - Project: Equipment Loan and Maintenance Tracker
 - Responsible member: Fatma Alsaghir (M4)
 - Initial measurement date: 2026-12-18
+- Persistent JPA re-verification date: 2026-12-19
 - Checkpoint: Week 2
 
 ## 2. Measurement Summary
 
 | ID | Requirement | Target | Measured Result | Status |
 |---|---|---|---|---|
-| NFR-01 | Loan-creation responsiveness | P95 <= 500 ms | P95: 309.36, 27.21, 25.71 ms | Initial API-layer measurement passed |
-| NFR-02 | Concurrency integrity | Exactly 1 success, 0 duplicates | 10/10 rounds passed; 200 attempts; 0 duplicates | Passed at service level |
+| NFR-01 | Loan-creation responsiveness | P95 <= 500 ms | Latest P95: 339.65, 53.82, 45.21 ms | Persistent JPA API-layer measurement passed; deployed HTTP verification pending |
+| NFR-02 | Concurrency integrity | Exactly 1 success, 0 duplicates | 10/10 rounds passed; 200 attempts; 0 duplicates | Reverified with persistent JPA equipment |
 | NFR-03 | Usability | >= 80% task success within 3 minutes | Evaluation procedure prepared | Pending participants and integrated workflows |
 | NFR-04 | Authorization correctness | 100% denied operations rejected, no data changes | 6/6 denied cases rejected | Initial verification passed |
 | NFR-05 | Transaction atomicity | 0 partial states across 20 injected failures | Pending workflow integration | Blocked |
@@ -107,6 +108,8 @@ The tested scope meets the rejection-rate target. Full system
 coverage and direct database-state verification remain pending.
 
 ## 4. NFR-02 — Concurrency Integrity
+
+This section preserves the initial measurement recorded on 2026-12-18. See Section 8 for the persistent JPA re-verification.
 
 ### 4.1 Objective
 
@@ -249,6 +252,8 @@ transaction atomicity.
 - Execute and record all 20 experiments.
 
 ## 6. NFR-01 — Loan-Creation Performance
+
+This section preserves the initial measurement recorded on 2026-12-18. See Section 8 for the updated performance measurements using persistent equipment.
 
 ### 6.1 Objective
 
@@ -431,3 +436,168 @@ is claimed.
 - Record timings, outcomes and feedback.
 - Identify usability problems and proposed improvements.
 - Compare measured success rate against the target.
+
+## 8. Persistent JPA Re-verification — 2026-12-19
+
+### 8.1 Integration Context
+
+Following the integration of the persistent JPA Equipment Gateway
+from MT-03.4, the QA-08 branch was updated with the latest main
+branch and the affected NFR integration tests were adapted.
+
+The original measurements in Sections 4 and 6 are retained as
+historical evidence and are not presented as the current
+persistent-equipment results.
+
+### 8.2 Implementation Updates
+
+- Replaced in-memory equipment registration with persisted
+  equipment records in PostgreSQL.
+- Removed hardcoded datasource settings from LoanPerformanceIT.
+- Used environment-based datasource configuration consistent
+  with GitHub Actions.
+- Generated unique equipment and borrower identifiers.
+- Restricted performance test cleanup and database assertions
+  to records created by the relevant test repetition.
+- Adapted concurrency assertions to the specific equipment item
+  under test rather than relying on global loan counts.
+- Preserved the original NFR workload and acceptance targets.
+
+### 8.3 Test Adaptation Issues
+
+Two test fixture issues were identified during local verification:
+
+1. Equipment status was null when a status transition was requested
+   before initial persistence. The fixture was corrected to persist
+   and retrieve equipment before changing its status to LOANED.
+2. Generated existing-borrower identifiers exceeded the database
+   VARCHAR(64) limit. The synthetic identifiers were shortened
+   while preserving uniqueness.
+
+Both issues were corrected in the test setup. No production
+implementation or database schema changes were required for
+these corrections.
+
+### 8.4 NFR-01 Updated Measurement Conditions
+
+- 1,000 persistent synthetic equipment records.
+- 200 existing loans persisted in PostgreSQL.
+- 20 concurrent borrowers per repetition.
+- Three repetitions per verification session.
+- 60 successful loan-creation requests per session.
+- Spring Boot, MockMvc and PostgreSQL 16.16 running in Docker.
+- Unique synthetic fixtures and scoped cleanup.
+- P95 calculated using the nearest-rank method.
+- Acceptance target: P95 <= 500 ms.
+
+### 8.5 NFR-01 Targeted Verification Results
+
+| Run | Requests | Average (ms) | P95 (ms) | Maximum (ms) | Target Met |
+|---|---|---|---|---|---|
+| 1 | 20 | 300.29 | 307.08 | 307.30 | Yes |
+| 2 | 20 | 33.32 | 44.38 | 44.40 | Yes |
+| 3 | 20 | 30.05 | 38.78 | 38.81 | Yes |
+
+Targeted verification completed at 19:05 local time.
+
+- Surefire tests: 211 passed.
+- Selected integration tests: 16 passed.
+- Total: 227 passed.
+- Failures, errors and skipped tests: 0.
+- Build duration: 42.266 seconds.
+- Build result: SUCCESS.
+
+### 8.6 NFR-01 Full Regression Measurement Results
+
+| Run | Requests | Average (ms) | P95 (ms) | Maximum (ms) | Target Met |
+|---|---|---|---|---|---|
+| 1 | 20 | 333.66 | 339.65 | 339.81 | Yes |
+| 2 | 20 | 38.65 | 53.82 | 53.91 | Yes |
+| 3 | 20 | 36.09 | 45.21 | 46.09 | Yes |
+
+Worst observed P95 during full regression: 339.65 ms.
+
+All six repetitions across the targeted and full regression
+verification sessions remained below the 500 ms target.
+All 120 measured loan-creation requests succeeded.
+
+### 8.7 NFR-02 Concurrency Re-verification
+
+The concurrency test was re-executed using actual persisted
+equipment and the integrated JPA Equipment Gateway.
+
+| Metric | Target | Result per verification session |
+|---|---|---|
+| Concurrent requests per round | 20 | 20 |
+| Repetitions | 10 | 10 |
+| Total loan attempts | 200 | 200 |
+| Successful loans | 10 | 10 |
+| Rejected competing requests | 190 | 190 |
+| Duplicate active loans | 0 | 0 |
+| Successful rounds | 10/10 | 10/10 |
+
+All 13 tests in LoanConcurrencyIT passed during both successful
+verification sessions, including the 10 NFR-02 repetitions.
+
+The result verifies concurrency integrity with persistent
+equipment and PostgreSQL loan storage at the service level.
+
+### 8.8 Full Regression Verification
+
+Verification command:
+
+`mvn -f backend/pom.xml clean verify`
+
+| Metric | Result |
+|---|---|
+| Surefire tests | 211 passed |
+| Failsafe integration tests | 45 passed |
+| Total tests | 256 passed |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build duration | 41.385 seconds |
+| Build result | SUCCESS |
+| Completion time | 2026-12-19 19:06:58 +03:00 |
+
+The full regression suite was executed without test exclusions.
+
+### 8.9 Evidence
+
+- Targeted verification:
+  `mvn -f backend/pom.xml "-Dit.test=LoanConcurrencyIT,LoanPerformanceIT" clean verify`
+- Full regression:
+  `mvn -f backend/pom.xml clean verify`
+- Performance report:
+  `backend/target/failsafe-reports/TEST-com.equipmenttracker.loan.LoanPerformanceIT.xml`
+- Concurrency report:
+  `backend/target/failsafe-reports/TEST-com.equipmenttracker.loan.LoanConcurrencyIT.xml`
+- Local terminal measurement and build outputs.
+- Integration database: isolated local PostgreSQL test database.
+- [QA-08 Pull Request #44](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/44)
+- Follow-up GitHub Actions verification: pending.
+
+### 8.10 Remaining Limitations and Follow-up
+
+NFR-01 meets the numerical response-time target in the local
+MockMvc environment with persistent equipment. Real network
+transmission, actual credential authentication and complete
+Docker Compose deployment performance remain unverified.
+
+The performance threshold is evaluated from recorded results
+rather than enforced as an automated CI performance gate.
+
+NFR-02 meets the concurrency integrity target at the service
+and database levels. Simultaneous deployed HTTP requests
+have not been measured.
+
+The 13 existing loan authorization tests also passed in the
+full regression suite. This does not expand NFR-04 coverage
+to every application operation or establish direct
+database-state verification for denied requests.
+
+NFR-03 usability evaluation remains pending.
+
+NFR-05 remains unverified. Existing maintenance transaction
+tests do not replace the required 20 controlled failure
+injections for the specified dependent operations.

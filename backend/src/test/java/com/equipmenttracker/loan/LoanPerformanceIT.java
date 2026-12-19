@@ -6,13 +6,16 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,8 +32,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -41,14 +42,8 @@ class LoanPerformanceIT {
     private static final int EXISTING_LOANS = 200;
     private static final int CONCURRENT_USERS = 20;
 
-    @DynamicPropertySource
-    static void datasourceProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url",
-                () -> "jdbc:postgresql://localhost:5432/equipment_tracker_test");
-        registry.add("spring.datasource.username", () -> "postgres");
-        registry.add("spring.datasource.password", () -> "postgres");
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
-    }
+    private final String equipmentPrefix =
+            "EQ-PERF-" + UUID.randomUUID() + "-";
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,7 +52,7 @@ class LoanPerformanceIT {
     private LoanRepository loanRepository;
 
     @Autowired
-    private InMemoryEquipmentGateway equipmentGateway;
+    private EquipmentRepository equipmentRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -67,29 +62,53 @@ class LoanPerformanceIT {
         resetTestData();
 
         LocalDate today = LocalDate.now();
+        List<Equipment> equipmentRecords = new ArrayList<>();
         List<Loan> existingLoans = new ArrayList<>();
 
         for (int i = 0; i < EQUIPMENT_COUNT; i++) {
-            String equipmentId = "EQ-PERF-" + i;
+            String equipmentId = equipmentPrefix + i;
+
+            Equipment equipment = new Equipment(
+                    equipmentId,
+                    "Performance Test Equipment " + i,
+                    "Electronics",
+                    "Test Laboratory");
 
             if (i < EXISTING_LOANS) {
-                equipmentGateway.register(
-                        equipmentId, EquipmentStatus.LOANED);
-
                 existingLoans.add(new Loan(
                         equipmentId,
-                        "EXISTING-BORROWER-" + i,
+                        equipmentPrefix + "EX-" + i,
                         today,
                         today.plusDays(7)));
-            } else {
-                equipmentGateway.register(
-                        equipmentId, EquipmentStatus.AVAILABLE);
             }
+
+            equipmentRecords.add(equipment);
         }
 
+        equipmentRepository.saveAllAndFlush(equipmentRecords);
+
+        List<Equipment> loanedEquipment =
+                equipmentRepository.findAllById(
+                        equipmentRecords.subList(0, EXISTING_LOANS)
+                                .stream()
+                                .map(Equipment::getEquipmentId)
+                                .toList());
+
+        assertThat(loanedEquipment).hasSize(EXISTING_LOANS);
+
+        for (Equipment equipment : loanedEquipment) {
+            equipment.changeStatus(EquipmentStatus.LOANED);
+        }
+
+        equipmentRepository.saveAllAndFlush(loanedEquipment);
         loanRepository.saveAllAndFlush(existingLoans);
 
-        assertThat(loanRepository.count())
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM equipment WHERE equipment_id LIKE ?",
+                Long.class, equipmentPrefix + "%"))
+                .isEqualTo((long) EQUIPMENT_COUNT);
+
+        assertThat(countTestLoans())
                 .isEqualTo(EXISTING_LOANS);
     }
 
@@ -98,11 +117,34 @@ class LoanPerformanceIT {
         resetTestData();
     }
 
-    private void resetTestData() {
-        jdbcTemplate.execute("DELETE FROM maintenance_records");
-        jdbcTemplate.execute("DELETE FROM loans");
-        equipmentGateway.clear();
+    private long countTestLoans() {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM loans WHERE equipment_id LIKE ?",
+                Long.class, equipmentPrefix + "%");
     }
+
+    private void resetTestData() {
+        String pattern = equipmentPrefix + "%";
+
+        jdbcTemplate.update(
+                "DELETE FROM waiting_requests WHERE equipment_id LIKE ?",
+                pattern);
+
+        jdbcTemplate.update(
+                "DELETE FROM maintenance_records WHERE equipment_id LIKE ? "
+                        + "OR loan_id IN (SELECT loan_id FROM loans "
+                        + "WHERE equipment_id LIKE ?)",
+                pattern, pattern);
+
+        jdbcTemplate.update(
+                "DELETE FROM loans WHERE equipment_id LIKE ?",
+                pattern);
+
+        jdbcTemplate.update(
+                "DELETE FROM equipment WHERE equipment_id LIKE ?",
+                pattern);
+    }
+
 
     @RepeatedTest(3)
     void nfr01_measureLoanCreationResponseTime(
@@ -125,7 +167,7 @@ class LoanPerformanceIT {
 
                 futures.add(executor.submit(() -> {
                     String equipmentId =
-                            "EQ-PERF-" + (EXISTING_LOANS + userId);
+                            equipmentPrefix + (EXISTING_LOANS + userId);
 
                     String requestBody = """
                             {
@@ -143,7 +185,7 @@ class LoanPerformanceIT {
 
                     int status = mockMvc.perform(
                             post("/api/loans")
-                                    .with(user("PERF-BORROWER-" + userId)
+                                    .with(user(equipmentPrefix + "BORROWER-" + userId)
                                             .roles("BORROWER"))
                                     .with(csrf())
                                     .contentType(MediaType.APPLICATION_JSON)
@@ -195,7 +237,7 @@ class LoanPerformanceIT {
 
         assertThat(responseTimes).hasSize(CONCURRENT_USERS);
 
-        assertThat(loanRepository.count())
+        assertThat(countTestLoans())
                 .isEqualTo(EXISTING_LOANS + CONCURRENT_USERS);
 
         System.out.printf(

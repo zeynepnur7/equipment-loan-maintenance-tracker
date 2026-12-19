@@ -1,6 +1,7 @@
 package com.equipmenttracker.equipment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 
@@ -46,4 +47,57 @@ class EquipmentTest {
         assertThat(equipment.getCreatedAt()).isEqualTo(createdAt);
         assertThat(equipment.getUpdatedAt()).isAfter(firstUpdatedAt);
     }
+@Test
+void availableEquipmentCanEnterMaintenance() {
+    Equipment equipment = newEquipment();
+    equipment.onCreate();
+
+    equipment.changeStatus(EquipmentStatus.MAINTENANCE);
+
+    assertThat(equipment.getStatus())
+            .isEqualTo(EquipmentStatus.MAINTENANCE);
+}
+
+@Test
+void availableEquipmentCanBeLoaned() {
+    Equipment equipment = newEquipment();
+    equipment.onCreate();
+
+    equipment.changeStatus(EquipmentStatus.LOANED);
+
+    assertThat(equipment.getStatus())
+            .isEqualTo(EquipmentStatus.LOANED);
+}
+
+@Test
+void loanedEquipmentCanEnterMaintenanceAndBecomeAvailable() {
+    Equipment equipment = newEquipment();
+    equipment.onCreate();
+
+    equipment.changeStatus(EquipmentStatus.LOANED);
+    equipment.changeStatus(EquipmentStatus.MAINTENANCE);
+
+    assertThat(equipment.getStatus())
+            .isEqualTo(EquipmentStatus.MAINTENANCE);
+
+    equipment.changeStatus(EquipmentStatus.AVAILABLE);
+
+    assertThat(equipment.getStatus())
+            .isEqualTo(EquipmentStatus.AVAILABLE);
+}
+
+@Test
+void invalidTransitionDoesNotChangeEquipmentStatus() {
+    Equipment equipment = newEquipment();
+    equipment.onCreate();
+
+    equipment.changeStatus(EquipmentStatus.RETIRED);
+
+    assertThatThrownBy(() ->
+            equipment.changeStatus(EquipmentStatus.AVAILABLE))
+            .isInstanceOf(InvalidStatusTransitionException.class);
+
+    assertThat(equipment.getStatus())
+            .isEqualTo(EquipmentStatus.RETIRED);
+}
 }

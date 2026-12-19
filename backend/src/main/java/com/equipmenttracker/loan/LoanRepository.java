@@ -16,4 +16,9 @@ public interface LoanRepository extends JpaRepository<Loan, String> {
 
     List<Loan> findByDueDateBeforeAndStatusIn(
             LocalDate date, Collection<LoanStatus> statuses);
+
+    boolean existsByEquipmentIdAndBorrowerIdAndStatusIn(
+            String equipmentId,
+            String borrowerId,
+            Collection<LoanStatus> statuses);
 }
