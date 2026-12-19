@@ -216,7 +216,7 @@ overwriting the active application database.
 Using the backup variables from Section 9:
 
 ```powershell
-$restoreDb = "equipment_tracker_restore_$timestamp"
+$restoreDb = "equipment_tracker_restore_$($timestamp -replace '-', '_')"
 
 docker cp $backupPath "${postgresContainer}:/tmp/$backupName"
 
@@ -252,12 +252,49 @@ docker compose exec -T postgres psql `
     -c "\dt"
 ```
 
+For deployments containing migrations V5 and V6, verify the following five required tables:
+
+- `equipment`
+- `loans`
+- `maintenance_records`
+- `waiting_requests`
+- `flyway_schema_history`
+
 Compare relevant table row counts and selected synthetic
-records with the pre-backup state.
+records with the pre-backup state. Verify the Flyway migration
+history against the backed-up schema.
 
 Restoration must not modify the active application database.
 
-**Verification status:** Pending.
+#### Temporary Recovery Database Cleanup
+
+After completing verification and recording the evidence,
+the temporary recovery database may be removed.
+
+Never delete the active `equipment_tracker` database.
+Retain the original backup file outside the repository.
+
+```powershell
+if ($restoreDb -cnotmatch '^equipment_tracker_restore_\d{8}_\d{6}$') {
+    throw "Unsafe recovery database name. Cleanup cancelled."
+}
+
+$confirmation = Read-Host "Type $restoreDb to confirm cleanup"
+
+if ($confirmation -ceq $restoreDb) {
+    docker compose exec -T postgres dropdb -U tracker -- $restoreDb
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Temporary database cleanup failed."
+    }
+} else {
+    Write-Host "Cleanup cancelled."
+}
+```
+
+**Verification status:** Backup and restoration passed within the
+tested V1-V4 schema scope. Recovery verification for the expanded
+schema and temporary database cleanup remain pending.
 
 
 ### 10.1 Database Backup and Recovery Experiment Results
