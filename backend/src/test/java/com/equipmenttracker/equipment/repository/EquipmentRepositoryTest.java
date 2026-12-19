@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -24,6 +25,9 @@ class EquipmentRepositoryTest {
 
     @Autowired
     private EquipmentRepository repository;
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -103,20 +107,32 @@ class EquipmentRepositoryTest {
     }
 
     @Test
-    void updateDetailsPersistsChangesAndRefreshesUpdatedAt() throws InterruptedException { // AC-EQ-09, SR-EQ-16
+    void updateDetailsPersistsAllChangesKeepsStatusAndRefreshesUpdatedAt()
+            throws InterruptedException { // AC-EQ-09, SR-EQ-16
         Equipment saved = repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
-        Instant createdAt = saved.getCreatedAt();
-        Instant firstUpdatedAt = saved.getUpdatedAt();
+        saved.changeStatus(EquipmentStatus.MAINTENANCE);
+        repository.saveAndFlush(saved);
+        entityManager.clear();
+
+        Equipment reloaded = repository.findById("EQ-001").orElseThrow();
+        Instant createdAt = reloaded.getCreatedAt();
+        Instant updatedAtBefore = reloaded.getUpdatedAt();
 
         Thread.sleep(5);
-        saved.updateDetails("Arduino Mega Kit", "Computing", "Laboratory 3", "Extended kit", "SN-002");
-        repository.saveAndFlush(saved);
+        reloaded.updateDetails("Arduino Mega Kit", "Computing", "Laboratory 3", "Extended kit", "SN-002");
+        repository.saveAndFlush(reloaded);
+        entityManager.clear();
 
         Equipment found = repository.findById("EQ-001").orElseThrow();
+        assertThat(found.getEquipmentId()).isEqualTo("EQ-001");
         assertThat(found.getName()).isEqualTo("Arduino Mega Kit");
+        assertThat(found.getCategory()).isEqualTo("Computing");
+        assertThat(found.getLocation()).isEqualTo("Laboratory 3");
+        assertThat(found.getDescription()).isEqualTo("Extended kit");
         assertThat(found.getSerialNumber()).isEqualTo("SN-002");
+        assertThat(found.getStatus()).isEqualTo(EquipmentStatus.MAINTENANCE);
         assertThat(found.getCreatedAt()).isEqualTo(createdAt);
-        assertThat(found.getUpdatedAt()).isAfter(firstUpdatedAt);
+        assertThat(found.getUpdatedAt()).isAfter(updatedAtBefore);
     }
 
     @Test
