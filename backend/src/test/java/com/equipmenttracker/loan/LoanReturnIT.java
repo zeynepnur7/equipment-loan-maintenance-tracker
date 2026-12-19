@@ -13,9 +13,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
 
 @SpringBootTest
 class LoanReturnIT {
@@ -27,11 +30,37 @@ class LoanReturnIT {
     private LoanRepository loanRepository;
 
     @Autowired
-    private InMemoryEquipmentGateway equipmentGateway;
+    private EquipmentGateway equipmentGateway;
+
+    @Autowired
+    private EquipmentRepository equipmentRepository;
 
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
 
+    private final List<String> createdEquipmentIds = new ArrayList<>();
+    private void createAvailableEquipment(String equipmentId) {
+
+    createdEquipmentIds.add(equipmentId);
+
+    equipmentRepository.saveAndFlush(
+            new Equipment(
+                    equipmentId,
+                    "Test Equipment",
+                    "Electronics",
+                    "Test Laboratory"));
+}
+    @AfterEach
+    void cleanUp() {
+
+        loanRepository.deleteAll(
+            loanRepository.findAll().stream()
+                    .filter(loan -> createdEquipmentIds
+                            .contains(loan.getEquipmentId()))
+                    .toList());
+
+        equipmentRepository.deleteAllById(createdEquipmentIds);
+}
     @Test
     void afterGoodReturnConfirmation_newLoanOnSameEquipmentSucceeds_andReturnedDoesNotCountTowardLimit() {
         String borrowerId = "STUDENT-" + UUID.randomUUID();
@@ -40,8 +69,8 @@ class LoanReturnIT {
         LocalDate dueDate = LocalDate.now().plusDays(3);
 
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
-        equipmentGateway.updateStatus(eq1, EquipmentStatus.AVAILABLE);
-        equipmentGateway.updateStatus(eq2, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(eq1);
+        createAvailableEquipment(eq2);
 
         LoanResponse loan1 = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq1, dueDate));
         loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eq2, dueDate));
@@ -66,7 +95,7 @@ class LoanReturnIT {
         LocalDate dueDate = LocalDate.now().plusDays(3);
 
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
-        equipmentGateway.updateStatus(eqId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(eqId);
 
         LoanResponse created = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
 
@@ -95,7 +124,7 @@ class LoanReturnIT {
         LocalDate dueDate = LocalDate.now().plusDays(3);
 
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
-        equipmentGateway.updateStatus(eqId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(eqId);
 
         LoanResponse created = loanService.createLoan(borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
 
