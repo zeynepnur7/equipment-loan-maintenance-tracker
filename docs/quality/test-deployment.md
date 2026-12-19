@@ -73,7 +73,7 @@ Expected result:
 
 ```text
 PASS: Backend health status is UP
-PASS: All four required database tables exist
+PASS: All five required database tables exist
 SMOKE TESTS PASSED
 ```
 
@@ -84,6 +84,58 @@ docker compose down
 ```
 
 Local database data is preserved in the named volume.
+
+### Linux and macOS Deployment
+
+Run the following commands from the repository root using Bash
+or a compatible shell. Java 17, Maven, Docker Compose,
+OpenSSL and curl are required.
+
+Create the local environment file only if it does not exist:
+
+```bash
+if [ ! -f .env ]; then
+  (umask 077; printf 'TRACKER_DB_PASSWORD=%s\n' "$(openssl rand -hex 16)" > .env)
+fi
+
+docker compose config --quiet
+```
+
+Build and start the test deployment:
+
+```bash
+mvn -f backend/pom.xml -DskipTests package
+docker compose up -d --build
+docker compose ps
+```
+
+Check the backend health endpoint after startup:
+
+```bash
+curl --fail --silent --show-error http://127.0.0.1:8080/actuator/health
+```
+
+The expected response is `{"status":"UP"}`.
+
+If PowerShell 7 is installed, run the existing automated smoke
+test:
+
+```bash
+pwsh -NoProfile -File scripts/smoke-test.ps1
+```
+
+The smoke test verifies backend health and the presence of the
+five required database tables.
+
+Stop the deployment while preserving database data:
+
+```bash
+docker compose down
+```
+
+These commands are documented for cross-platform use.
+Independent execution on Linux and macOS remains pending.
+
 
 ## 4. Automated CI Deployment
 
@@ -142,8 +194,24 @@ schema availability.
 Full business-flow smoke testing, including equipment creation,
 borrowing and loan listing, remains pending API integration.
 
-Authentication and authorization changes must be integrated
-with the deployment branch before wider deployment.
+QA-07 authentication and authorization have been integrated
+into the deployment branch. The GET /actuator/health endpoint
+is accessible without authentication for deployment monitoring.
+Protected business endpoints remain subject to explicit
+authorization rules and CSRF protection.
+
+The initial authentication integration passed Backend CI #88.
+Regression and deployment verification against the latest main
+branch are required following JPA Equipment Gateway and LN-09
+integration.
+
+The smoke-test script now checks five required database tables,
+including waiting_requests. Earlier CI runs verified the four
+tables available at that time.
+
+Authenticated end-to-end business-flow smoke testing remains
+pending. Demo account passwords must be configured securely
+and passed to the application environment when required.
 
 Versioned deployment artifacts are available for rollback
 preparation. Database backup and rollback procedures still

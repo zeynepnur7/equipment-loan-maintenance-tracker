@@ -29,11 +29,11 @@ Write-Host "PASS: Backend health status is UP" -ForegroundColor Green
 
 $result = docker compose exec -T postgres psql `
     -U tracker -d equipment_tracker -tA `
-    -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('equipment', 'loans', 'maintenance_records', 'flyway_schema_history');"
+    -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('equipment', 'loans', 'maintenance_records', 'waiting_requests', 'flyway_schema_history');"
 
-if ($LASTEXITCODE -ne 0 -or "$result".Trim() -ne "4") {
+if ($LASTEXITCODE -ne 0 -or "$result".Trim() -ne "5") {
     throw "FAIL: Database schema verification failed."
 }
 
-Write-Host "PASS: All four required database tables exist" -ForegroundColor Green
+Write-Host "PASS: All five required database tables exist" -ForegroundColor Green
 Write-Host "SMOKE TESTS PASSED" -ForegroundColor Green
