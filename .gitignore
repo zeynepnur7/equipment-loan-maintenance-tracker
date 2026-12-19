@@ -2,3 +2,6 @@ target/
 backend/target
 .idea/
 *.iml
+
+# Local environment secrets
+.env
