@@ -22,9 +22,10 @@ public interface EquipmentRepository extends JpaRepository<Equipment, String> {
     List<Equipment> findByCategoryIgnoreCase(String category);
 
     List<Equipment> findByStatusAndCategoryIgnoreCase(EquipmentStatus status, String category);
+    
+    boolean existsBySerialNumberAndEquipmentIdNot(String serialNumber, String equipmentId);
 
-@Lock(LockModeType.PESSIMISTIC_WRITE)
-@Query("SELECT e FROM Equipment e WHERE e.equipmentId = :equipmentId")
-Optional<Equipment> findByIdForUpdate(
-        @Param("equipmentId") String equipmentId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Equipment e WHERE e.equipmentId = :equipmentId")
+    Optional<Equipment> findByIdForUpdate(@Param("equipmentId") String equipmentId);
 }
