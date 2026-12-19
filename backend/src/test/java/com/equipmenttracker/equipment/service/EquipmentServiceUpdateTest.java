@@ -50,7 +50,7 @@ class EquipmentServiceUpdateTest {
     @Test
     void updateChangesEditableFieldsAndKeepsEquipmentId() { // AC-EQ-09
         Equipment equipment = existingEquipment();
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
         when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Equipment updated = service.update("EQ-001", validRequest());
@@ -66,7 +66,7 @@ class EquipmentServiceUpdateTest {
 
     @Test
     void updateRejectsUnknownEquipment() { // AC-EQ-09
-        when(repository.findById("EQ-404")).thenReturn(Optional.empty());
+        when(repository.findByIdForUpdate("EQ-404")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.update("EQ-404", validRequest()))
                 .isInstanceOf(EquipmentNotFoundException.class)
@@ -94,7 +94,7 @@ class EquipmentServiceUpdateTest {
     void updateRejectsMissingRequiredFieldsAndKeepsPreviousValues(
             UpdateEquipmentRequest request, String field) { // AC-EQ-10
         Equipment equipment = existingEquipment();
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
 
         assertThatThrownBy(() -> service.update("EQ-001", request))
                 .isInstanceOf(InvalidEquipmentException.class)
@@ -109,7 +109,7 @@ class EquipmentServiceUpdateTest {
     @Test
     void updateRejectsSerialNumberUsedByAnotherEquipment() { // SR-EQ-24
         Equipment equipment = existingEquipment();
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
         when(repository.existsBySerialNumberAndEquipmentIdNot("SN-002", "EQ-001")).thenReturn(true);
 
         assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
@@ -125,7 +125,7 @@ class EquipmentServiceUpdateTest {
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
     void updateStoresBlankSerialNumberAsNull(String serialNumber) { // SR-EQ-24
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(existingEquipment()));
         when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Equipment updated = service.update("EQ-001", new UpdateEquipmentRequest(
@@ -137,7 +137,7 @@ class EquipmentServiceUpdateTest {
 
     @Test
     void updateTranslatesUniqueViolationToDuplicateError() { // concurrent duplicate serial number
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(existingEquipment()));
         when(repository.save(any(Equipment.class)))
                 .thenThrow(new DataIntegrityViolationException(
                         "unique constraint violated",
@@ -153,7 +153,7 @@ class EquipmentServiceUpdateTest {
         DataIntegrityViolationException notNullViolation = new DataIntegrityViolationException(
                 "not-null constraint violated",
                 new SQLException("null value in column", "23502"));
-        when(repository.findById("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(existingEquipment()));
         when(repository.save(any(Equipment.class))).thenThrow(notNullViolation);
 
         assertThatThrownBy(() -> service.update("EQ-001", validRequest()))

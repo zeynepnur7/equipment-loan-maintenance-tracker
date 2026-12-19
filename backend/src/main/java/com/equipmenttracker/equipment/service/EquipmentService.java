@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
@@ -52,8 +53,11 @@ public class EquipmentService {
         return repository.findAll();
     }
 
+    @Transactional
     public Equipment update(String equipmentId, UpdateEquipmentRequest request) {
-        Equipment equipment = getById(equipmentId);
+        Equipment equipment = repository.findByIdForUpdate(equipmentId)
+                .orElseThrow(() -> new EquipmentNotFoundException(
+                        "Equipment not found: " + equipmentId));
 
         requireText(request.name(), "name");
         requireText(request.category(), "category");
