@@ -144,7 +144,9 @@ class LoanAuthorizationMatrixTest {
                 .with(httpBasic("MANAGER-1", "incorrect-password"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"condition\":\"GOOD\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
 
         verifyNoInteractions(loanService);
     }
@@ -156,7 +158,9 @@ class LoanAuthorizationMatrixTest {
                 .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"condition\":\"GOOD\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
 
         verifyNoInteractions(loanService);
     }
@@ -166,7 +170,9 @@ class LoanAuthorizationMatrixTest {
             throws Exception {
 
         mockMvc.perform(get("/api/csrf"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
