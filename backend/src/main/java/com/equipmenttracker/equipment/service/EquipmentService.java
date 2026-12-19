@@ -126,7 +126,11 @@ public class EquipmentService {
 
     private Equipment saveHandlingUniqueViolation(Equipment equipment) {
         try {
-            return repository.save(equipment);
+            Equipment saved = repository.save(equipment);
+            // Flush inside the try block so constraint violations surface here
+            // and not later at commit time, outside this translation.
+            repository.flush();
+            return saved;
         } catch (DataIntegrityViolationException e) {
             // The database constraints remain the final protection (e.g. concurrent requests).
             if (isUniqueViolation(e)) {
