@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 
 @ExtendWith(MockitoExtension.class)
 class LoanReturnServiceTest {
@@ -36,11 +37,19 @@ class LoanReturnServiceTest {
     @Mock
     private UserCategoryGateway userCategoryGateway;
 
+    @Mock
+    private WaitingRequestRepository waitingRequestRepository;
+
     private LoanService loanService;
 
     @BeforeEach
     void setUp() {
-        loanService = new LoanService(loanRepository, equipmentGateway, userCategoryGateway, FIXED_CLOCK);
+        loanService = new LoanService(
+                loanRepository,
+                equipmentGateway,
+                userCategoryGateway,
+                FIXED_CLOCK,
+                waitingRequestRepository);
     }
 
     @Test
