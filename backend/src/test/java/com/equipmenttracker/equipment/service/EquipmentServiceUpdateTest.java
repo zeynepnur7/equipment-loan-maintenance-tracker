@@ -3,6 +3,7 @@ package com.equipmenttracker.equipment.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -158,5 +159,19 @@ class EquipmentServiceUpdateTest {
 
         assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
                 .isSameAs(notNullViolation);
+    }
+
+    @Test
+    void updateTranslatesUniqueViolationRaisedOnFlush() { // violation surfaces when the transaction flushes
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(existingEquipment()));
+        when(repository.save(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+        doThrow(new DataIntegrityViolationException(
+                "unique constraint violated",
+                new SQLException("duplicate key value", "23505")))
+                .when(repository).flush();
+
+        assertThatThrownBy(() -> service.update("EQ-001", validRequest()))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("already exists");
     }
 }
