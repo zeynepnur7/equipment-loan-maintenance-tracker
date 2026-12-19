@@ -115,7 +115,14 @@ class LoanAuthorizationMatrixTest {
                 .with(httpBasic(username, password))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
-                .andExpect(status().is(expectedStatus));
+                .andExpect(status().is(expectedStatus))
+                .andExpect(result -> {
+                    if (expectedStatus == 403) {
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
+                        jsonPath("$.code").value("FORBIDDEN").match(result);
+                        jsonPath("$.message").isNotEmpty().match(result);
+                    }
+                });
 
         if (expectedStatus == 403) {
             verifyNoInteractions(loanService);
@@ -145,6 +152,8 @@ class LoanAuthorizationMatrixTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"condition\":\"GOOD\"}"))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("WWW-Authenticate", "Basic realm=\"Realm\""))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
@@ -159,6 +168,7 @@ class LoanAuthorizationMatrixTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"condition\":\"GOOD\"}"))
                 .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
@@ -171,6 +181,8 @@ class LoanAuthorizationMatrixTest {
 
         mockMvc.perform(get("/api/csrf"))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("WWW-Authenticate", "Basic realm=\"Realm\""))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }

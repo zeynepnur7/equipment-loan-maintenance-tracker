@@ -1,5 +1,8 @@
 package com.equipmenttracker.security;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -22,18 +25,12 @@ public class SecurityConfig {
             if (!"XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
                 response.setHeader("WWW-Authenticate", "Basic realm=\"Realm\"");
             }
-            response.setStatus(401);
-            response.setContentType("application/json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write(
+            writeError(response, 401,
                     "{\"code\":\"UNAUTHORIZED\",\"message\":\"Authentication is required.\"}");
         };
 
         AccessDeniedHandler forbidden = (request, response, exception) -> {
-            response.setStatus(403);
-            response.setContentType("application/json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write(
+            writeError(response, 403,
                     "{\"code\":\"FORBIDDEN\",\"message\":\"Access is denied.\"}");
         };
 
@@ -74,5 +71,14 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    private static void writeError(
+            HttpServletResponse response, int status, String body)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write(body);
     }
 }
