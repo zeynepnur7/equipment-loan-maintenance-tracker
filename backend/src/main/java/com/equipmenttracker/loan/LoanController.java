@@ -56,16 +56,16 @@ public class LoanController {
                         getRole(authentication)));
     }
 
-private static final String ROLE_PREFIX = "ROLE_";
+    private static final String ROLE_PREFIX = "ROLE_";
 
-private String getRole(Authentication authentication) {
-    return authentication.getAuthorities()
-            .stream()
-            .map(authority -> authority.getAuthority())
-            .filter(role -> role.startsWith(ROLE_PREFIX))
-            .map(role -> role.substring(ROLE_PREFIX.length()))
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
-                    "Authenticated user has no assigned role"));
+    private String getRole(Authentication authentication) {
+        return authentication.getAuthorities()
+                .stream()
+                .map(authority -> authority.getAuthority())
+                .filter(role -> role.startsWith(ROLE_PREFIX))
+                .map(role -> role.substring(ROLE_PREFIX.length()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Authenticated user has no assigned role"));
     }
 }
