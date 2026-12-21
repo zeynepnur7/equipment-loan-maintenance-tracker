@@ -7,18 +7,22 @@ import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.loan.LoanRepository;
 
 @Service
 public class EquipmentDeletionService {
 
     private final EquipmentRepository equipmentRepository;
     private final MaintenanceRepository maintenanceRepository;
+    private final LoanRepository loanRepository;
 
     public EquipmentDeletionService(
             EquipmentRepository equipmentRepository,
-            MaintenanceRepository maintenanceRepository) {
+            MaintenanceRepository maintenanceRepository,
+            LoanRepository loanRepository) {
         this.equipmentRepository = equipmentRepository;
         this.maintenanceRepository = maintenanceRepository;
+        this.loanRepository = loanRepository;
     }
 
     @Transactional

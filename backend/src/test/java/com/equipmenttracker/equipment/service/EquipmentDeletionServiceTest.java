@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import com.equipmenttracker.loan.LoanRepository;
+import com.equipmenttracker.loan.LoanStatus;
 import com.equipmenttracker.maintenance.MaintenanceRecord;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
 
@@ -34,6 +37,9 @@ class EquipmentDeletionServiceTest {
 
     @Mock
     private MaintenanceRepository maintenanceRepository;
+
+    @Mock
+    private LoanRepository loanRepository;
 
     @InjectMocks
     private EquipmentDeletionService service;
@@ -54,6 +60,20 @@ class EquipmentDeletionServiceTest {
         assertThatThrownBy(() -> service.delete("EQ-001"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("maintenance history");
+
+        verify(equipmentRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteRejectsEquipmentWithLoanHistory() { // BR-EQ-03
+        Equipment equipment = equipmentWithStatus(EquipmentStatus.AVAILABLE);
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(loanRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-001", EnumSet.allOf(LoanStatus.class))).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete("EQ-001"))
+                .isInstanceOf(EquipmentDeletionNotAllowedException.class)
+                .hasMessageContaining("loan history");
 
         verify(equipmentRepository, never()).delete(any());
     }
