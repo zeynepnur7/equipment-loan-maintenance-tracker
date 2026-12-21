@@ -1,5 +1,7 @@
 package com.equipmenttracker.equipment.service;
 
+import java.util.EnumSet;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -8,6 +10,7 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
 import com.equipmenttracker.loan.LoanRepository;
+import com.equipmenttracker.loan.LoanStatus;
 
 @Service
 public class EquipmentDeletionService {
@@ -42,6 +45,13 @@ public class EquipmentDeletionService {
                             + equipmentId);
         }
 
+
+        if (loanRepository.existsByEquipmentIdAndStatusIn(
+                equipmentId, EnumSet.allOf(LoanStatus.class))) {
+            throw new EquipmentDeletionNotAllowedException(
+                    "Equipment with loan history cannot be permanently deleted: " + equipmentId);
+        }
+        
         equipmentRepository.delete(equipment);
     }
 }
