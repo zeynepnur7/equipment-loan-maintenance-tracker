@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.EnumSet;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,9 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.loan.LoanException;
+import com.equipmenttracker.maintenance.MaintenanceRecord;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.maintenance.MaintenanceStatus;
 
 /**
  * EQ-13: equipment retirement (D3) - AC-EQ-13, AC-EQ-14, AC-EQ-19, AC-EQ-20.
@@ -110,5 +113,46 @@ class EquipmentRetirementServiceTest {
                 .hasMessageContaining("EQ-404");
 
         verify(equipmentRepository, never()).saveAndFlush(any());
+    }
+
+        @Test
+    void retireFromMaintenanceClosesTheOpenMaintenanceRecord() { // AC-EQ-18, SR-EQ-27
+        Equipment equipment = equipmentWithStatus(EquipmentStatus.MAINTENANCE);
+        MaintenanceRecord record = new MaintenanceRecord("EQ-001", "Broken display");
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(maintenanceRepository.findByEquipmentIdAndStatusIn(
+                "EQ-001", EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)))
+                .thenReturn(Optional.of(record));
+        when(equipmentRepository.saveAndFlush(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment retired = service.retire("EQ-001", MANAGER);
+
+        assertThat(retired.getStatus()).isEqualTo(EquipmentStatus.RETIRED);
+        assertThat(record.getStatus()).isEqualTo(MaintenanceStatus.CLOSED_RETIRED);
+        assertThat(record.getCompletionDate()).isNotNull();
+        verify(maintenanceRepository).saveAndFlush(record);
+    }
+
+    @Test
+    void retireFromMaintenanceWithoutOpenRecordStillRetires() {
+        Equipment equipment = equipmentWithStatus(EquipmentStatus.MAINTENANCE);
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(equipmentRepository.saveAndFlush(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Equipment retired = service.retire("EQ-001", MANAGER);
+
+        assertThat(retired.getStatus()).isEqualTo(EquipmentStatus.RETIRED);
+        verify(maintenanceRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void retireFromAvailableDoesNotTouchMaintenanceRecords() {
+        Equipment equipment = equipmentWithStatus(EquipmentStatus.AVAILABLE);
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(equipmentRepository.saveAndFlush(any(Equipment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.retire("EQ-001", MANAGER);
+
+        verifyNoInteractions(maintenanceRepository);
     }
 }
