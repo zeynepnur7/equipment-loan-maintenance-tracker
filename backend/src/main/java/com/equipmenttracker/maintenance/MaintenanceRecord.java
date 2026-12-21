@@ -97,6 +97,10 @@ public class MaintenanceRecord {
         return record;
     }
 
+    public void closeAsRetired(LocalDateTime closedAt) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
