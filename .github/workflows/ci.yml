@@ -7,6 +7,8 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/ci.yml"
+      - "compose.yaml"
+      - "scripts/**"
 
   pull_request:
     branches:
@@ -14,6 +16,8 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/ci.yml"
+      - "compose.yaml"
+      - "scripts/**"
 
   workflow_dispatch:
 
@@ -68,3 +72,44 @@ jobs:
             backend/target/site/jacoco/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Configure test deployment
+        id: deployment_config
+        shell: bash
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "TRACKER_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "TRACKER_IMAGE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+
+      - name: Package backend and Docker image
+        shell: bash
+        run: |
+          docker compose config --quiet
+          docker compose build backend
+          mkdir -p deployment-artifacts
+          cp backend/target/equipment-loan-maintenance-tracker-0.0.1-SNAPSHOT.jar deployment-artifacts/equipment-tracker-$GITHUB_SHA.jar
+          docker save "equipment-tracker:$GITHUB_SHA" | gzip > deployment-artifacts/equipment-tracker-$GITHUB_SHA.tar.gz
+
+      - name: Upload deployment artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-package-${{ github.sha }}
+          path: deployment-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Deploy test environment
+        run: docker compose up -d --no-build
+
+      - name: Run deployment smoke tests
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1
+
+      - name: Show deployment failure logs
+        if: ${{ failure() && steps.deployment_config.outcome == 'success' }}
+        run: docker compose logs --tail=80 backend
+
+      - name: Clean up test environment
+        if: ${{ always() && steps.deployment_config.outcome == 'success' }}
+        run: docker compose down --volumes --remove-orphans
