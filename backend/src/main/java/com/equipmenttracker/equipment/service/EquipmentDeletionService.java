@@ -2,6 +2,7 @@ package com.equipmenttracker.equipment.service;
 
 import java.util.EnumSet;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,6 +10,7 @@ import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.loan.LoanException;
 import com.equipmenttracker.loan.LoanRepository;
 import com.equipmenttracker.loan.LoanStatus;
 
@@ -30,6 +32,11 @@ public class EquipmentDeletionService {
 
     @Transactional
     public void delete(String equipmentId, String userRole) {
+        if (!"LAB_MANAGER".equalsIgnoreCase(userRole)) {
+            throw new LoanException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                    "Only Laboratory Managers are authorized to delete equipment.");
+        }
+        
         Equipment equipment = equipmentRepository.findByIdForUpdate(equipmentId)
                 .orElseThrow(() -> new EquipmentNotFoundException(
                         "Equipment not found: " + equipmentId));
