@@ -216,7 +216,7 @@ overwriting the active application database.
 Using the backup variables from Section 9:
 
 ```powershell
-$restoreDb = "equipment_tracker_restore_$timestamp"
+$restoreDb = "equipment_tracker_restore_$($timestamp -replace '-', '_')"
 
 docker cp $backupPath "${postgresContainer}:/tmp/$backupName"
 
@@ -252,12 +252,98 @@ docker compose exec -T postgres psql `
     -c "\dt"
 ```
 
+For deployments containing migrations V5 and V6, verify the following five required tables:
+
+- `equipment`
+- `loans`
+- `maintenance_records`
+- `waiting_requests`
+- `flyway_schema_history`
+
 Compare relevant table row counts and selected synthetic
-records with the pre-backup state.
+records with the pre-backup state. Verify the Flyway migration
+history against the backed-up schema.
 
 Restoration must not modify the active application database.
 
-**Verification status:** Pending.
+#### Temporary Recovery Database Cleanup
+
+After completing verification and recording the evidence,
+the temporary recovery database may be removed.
+
+Never delete the active `equipment_tracker` database.
+Retain the original backup file outside the repository.
+
+```powershell
+if ($restoreDb -cnotmatch '^equipment_tracker_restore_\d{8}_\d{6}$') {
+    throw "Unsafe recovery database name. Cleanup cancelled."
+}
+
+$confirmation = Read-Host "Type $restoreDb to confirm cleanup"
+
+if ($confirmation -ceq $restoreDb) {
+    docker compose exec -T postgres dropdb -U tracker -- $restoreDb
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Temporary database cleanup failed."
+    }
+} else {
+    Write-Host "Cleanup cancelled."
+}
+```
+
+**Verification status:** Backup and restoration passed within the
+tested V1-V4 schema scope. Recovery verification for the expanded
+schema and temporary database cleanup remain pending.
+
+
+### 10.1 Database Backup and Recovery Experiment Results
+
+- **Execution date:** 2026-12-19
+- **Executed by:** Fatma Alsaghir
+- **Environment:** Local Docker deployment with PostgreSQL 16
+- **Backup format:** PostgreSQL custom-format dump
+- **Backup file:** equipment-tracker-20261219-155013.dump
+- **Backup size:** 10,762 bytes
+- **Checksum:** SHA-256 generated successfully
+- **Restoration target:** equipment_tracker_restore_20261219_155013
+
+A synthetic equipment record was inserted into the local test database before creating the backup. The backup was copied to the host machine and subsequently restored into a separate verification database without overwriting the original database.
+
+#### Record Count Verification
+
+| Table | Original Database | Restored Database | Result |
+|---|---:|---:|---|
+| equipment | 1 | 1 | PASS |
+| loans | 0 | 0 | PASS |
+| maintenance_records | 0 | 0 | PASS |
+| flyway_schema_history | 4 | 4 | PASS |
+
+#### Recovered Equipment Record
+
+| Field | Recovered Value |
+|---|---|
+| Equipment ID | EQ-DOC02-001 |
+| Name | Recovery Test Laptop |
+| Status | AVAILABLE |
+
+#### Additional Verification
+
+- All four expected database tables were restored.
+- Flyway migrations V1 through V4 were present and marked successful.
+- The original application health endpoint returned UP before and after restoration.
+- The original database was not overwritten.
+
+**Overall result: PASS within the tested scope.**
+
+#### Limitations
+
+- Only one synthetic equipment record was used.
+- Loan and maintenance tables were empty.
+- The synthetic record was inserted directly through SQL.
+- The running Docker image used the local tag; its source commit was not independently verified.
+- This experiment does not verify recovery of populated loan and maintenance records, application rollback, or the latest integrated database schema.
+- Independent setup verification remains pending.
 
 ## 11. Application Rollback Procedure
 
@@ -400,13 +486,31 @@ missing, unclear or incorrect instructions.
 
 ## 16. Current Status
 
-The initial setup, backup, recovery and rollback
-procedures are documented.
+The initial setup, backup, recovery and rollback procedures
+are documented and merged into the main branch through PR #47.
 
 The deployment infrastructure has previously passed
 CI health and database smoke tests.
 
-Database restoration, rollback rehearsal and independent
-setup verification remain pending until executed.
+| Activity | Status |
+|---|---|
+| Setup and quick-start documentation | Completed |
+| Database backup procedure | Completed |
+| Database recovery procedure | Completed |
+| Practical database backup | Passed |
+| Practical database restoration | Passed within tested scope |
+| Original and restored record count comparison | Passed |
+| Flyway migration history verification | Passed |
+| Application health after restoration | Passed |
+| Application rollback procedure | Documented |
+| Practical application rollback rehearsal | Pending |
+| Independent setup verification | Pending |
+
+The database backup and recovery experiment was successfully
+executed on 2026-12-19. Detailed results and limitations are
+documented in Section 10.1.
+
+Recovery of populated loan and maintenance tables has not
+yet been verified.
 
 No unverified experiments are reported as successful.
