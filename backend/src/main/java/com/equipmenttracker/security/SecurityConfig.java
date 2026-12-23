@@ -67,6 +67,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/csrf")
                 .authenticated()
 
+                .requestMatchers(HttpMethod.GET, "/actuator/health")
+                .permitAll()
+
                 .anyRequest().denyAll()
             );
 
