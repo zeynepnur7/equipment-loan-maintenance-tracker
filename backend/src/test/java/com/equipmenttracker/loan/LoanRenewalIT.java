@@ -3,35 +3,96 @@ package com.equipmenttracker.loan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
-@Transactional
+@Import(LoanRenewalIT.FixedClockConfig.class)
 class LoanRenewalIT {
+
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
+
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return FIXED_CLOCK;
+        }
+    }
 
     @Autowired
     private LoanService loanService;
 
     @Autowired
-    private InMemoryEquipmentGateway equipmentGateway;
+    private LoanRepository loanRepository;
+
+    @Autowired
+    private WaitingRequestService waitingRequestService;
+
+    @Autowired
+    private WaitingRequestRepository waitingRequestRepository;
+
+    @Autowired
+    private EquipmentRepository equipmentRepository;
 
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
+
+    private final List<String> createdEquipmentIds = new ArrayList<>();
+
+    private void createAvailableEquipment(String equipmentId) {
+        createdEquipmentIds.add(equipmentId);
+        equipmentRepository.saveAndFlush(
+                new Equipment(
+                        equipmentId,
+                        "Test Equipment",
+                        "Electronics",
+                        "Test Laboratory"));
+    }
+
+    @AfterEach
+    void cleanUp() {
+        if (createdEquipmentIds.isEmpty()) {
+            return;
+        }
+        waitingRequestRepository.deleteAll(
+                waitingRequestRepository.findAll().stream()
+                        .filter(wr -> createdEquipmentIds.contains(wr.getEquipmentId()))
+                        .toList());
+        loanRepository.deleteAll(
+                loanRepository.findAll().stream()
+                        .filter(loan -> createdEquipmentIds.contains(loan.getEquipmentId()))
+                        .toList());
+        equipmentRepository.deleteAllById(createdEquipmentIds);
+        createdEquipmentIds.clear();
+    }
 
     @Test
     void borrowerCanRenewActiveLoanOnceAndSecondRenewalIsRejected() {
         String equipmentId = "EQ-" + UUID.randomUUID();
         String borrowerId = "BORROWER-" + UUID.randomUUID();
-        LocalDate initialDueDate = LocalDate.now().plusDays(7);
+        LocalDate initialDueDate = TODAY.plusDays(7);
 
-        equipmentGateway.register(equipmentId, EquipmentStatus.AVAILABLE);
+        createAvailableEquipment(equipmentId);
         userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
 
         LoanResponse created = loanService.createLoan(
@@ -42,6 +103,10 @@ class LoanRenewalIT {
         assertThat(renewed.dueDate()).isEqualTo(initialDueDate.plusDays(7));
         assertThat(renewed.renewed()).isTrue();
 
+        Loan reloadedAfterRenew = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(reloadedAfterRenew.getDueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(reloadedAfterRenew.isRenewed()).isTrue();
+
         assertThatThrownBy(() -> loanService.renewLoan(created.loanId(), borrowerId, "BORROWER"))
                 .isInstanceOf(LoanException.class)
                 .satisfies(ex -> {
@@ -49,5 +114,43 @@ class LoanRenewalIT {
                     assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(loanEx.getCode()).isEqualTo("NOT_RENEWABLE");
                 });
+
+        Loan reloadedAfterReject = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(reloadedAfterReject.getDueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(reloadedAfterReject.isRenewed()).isTrue();
+    }
+
+    // CHG-01 (v1 baseline): renewal succeeds while another borrower holds an OPEN waiting request.
+    // LN-11 will intentionally replace this with a WAITING_REQUEST_EXISTS rejection test.
+    @Test
+    void v1_borrowerCanRenewEvenWhenAnotherBorrowerHasOpenWaitingRequest() {
+        String equipmentId = "EQ-" + UUID.randomUUID();
+        String borrowerId = "BORROWER-" + UUID.randomUUID();
+        String waiterId = "WAITER-" + UUID.randomUUID();
+        LocalDate initialDueDate = TODAY.plusDays(7);
+
+        createAvailableEquipment(equipmentId);
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        userCategoryGateway.register(waiterId, UserCategory.STUDENT);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(equipmentId, initialDueDate));
+
+        WaitingRequestResponse waitingRequest = waitingRequestService.createWaitingRequest(
+                waiterId, "BORROWER", new CreateWaitingRequest(equipmentId));
+        assertThat(waitingRequest.status()).isEqualTo(WaitingRequestStatus.OPEN);
+
+        LoanResponse renewed = loanService.renewLoan(created.loanId(), borrowerId, "BORROWER");
+        assertThat(renewed.dueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(renewed.renewed()).isTrue();
+
+        Loan reloadedLoan = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(reloadedLoan.getDueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(reloadedLoan.isRenewed()).isTrue();
+
+        WaitingRequest reloadedWait = waitingRequestRepository
+                .findById(waitingRequest.waitingRequestId())
+                .orElseThrow();
+        assertThat(reloadedWait.getStatus()).isEqualTo(WaitingRequestStatus.OPEN);
     }
 }

@@ -35,14 +35,14 @@ class LoanControllerTest {
     private MockMvc mockMvc;
 
     private org.springframework.security.core.Authentication
-            authentication(String username, String role) {
+    authentication(String username, String role) {
         return org.springframework.security.authentication
                 .UsernamePasswordAuthenticationToken.authenticated(
-                    username,
-                    null,
-                    java.util.List.of(
-                        new org.springframework.security.core.authority
-                            .SimpleGrantedAuthority("ROLE_" + role)));
+                        username,
+                        null,
+                        java.util.List.of(
+                                new org.springframework.security.core.authority
+                                        .SimpleGrantedAuthority("ROLE_" + role)));
     }
 
     @BeforeEach
@@ -66,7 +66,8 @@ class LoanControllerTest {
                 LocalDate.of(2026, 6, 1),
                 LocalDate.of(2026, 6, 8),
                 LoanStatus.ACTIVE,
-                null);
+                null,
+                false);
         when(loanService.createLoan(eq("BORROWER-1"), eq("BORROWER"), any(CreateLoanRequest.class)))
                 .thenReturn(created);
 
@@ -97,7 +98,8 @@ class LoanControllerTest {
                 LocalDate.of(2026, 6, 1),
                 LocalDate.of(2026, 6, 8),
                 LoanStatus.RETURN_REQUESTED,
-                null);
+                null,
+                false);
         when(loanService.requestReturn("LN-1", "BORROWER-1", "BORROWER")).thenReturn(updated);
 
         mockMvc.perform(post("/api/loans/LN-1/return-request")
@@ -116,7 +118,8 @@ class LoanControllerTest {
                 LocalDate.of(2026, 6, 1),
                 LocalDate.of(2026, 6, 8),
                 LoanStatus.RETURNED,
-                ReturnCondition.GOOD);
+                ReturnCondition.GOOD,
+                false);
         when(loanService.confirmReturn(eq("LN-1"), any(ConfirmReturnRequest.class), eq("LAB_MANAGER")))
                 .thenReturn(returned);
 

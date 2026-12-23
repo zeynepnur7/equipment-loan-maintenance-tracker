@@ -37,12 +37,19 @@ class LoanRenewalServiceTest {
     @Mock
     private UserCategoryGateway userCategoryGateway;
 
+    @Mock
+    private WaitingRequestRepository waitingRequestRepository;
+
     private LoanService loanService;
 
     @BeforeEach
     void setUp() {
         loanService = new LoanService(
-                loanRepository, equipmentGateway, userCategoryGateway, FIXED_CLOCK);
+                loanRepository,
+                equipmentGateway,
+                userCategoryGateway,
+                FIXED_CLOCK,
+                waitingRequestRepository);
     }
 
     @Test
