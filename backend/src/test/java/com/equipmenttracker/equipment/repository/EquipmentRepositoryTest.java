@@ -3,10 +3,13 @@ package com.equipmenttracker.equipment.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -22,6 +25,9 @@ class EquipmentRepositoryTest {
 
     @Autowired
     private EquipmentRepository repository;
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -90,25 +96,57 @@ class EquipmentRepositoryTest {
         assertThat(repository.findByStatusAndCategoryIgnoreCase(EquipmentStatus.AVAILABLE, "ELECTRONICS"))
                 .extracting(Equipment::getEquipmentId).containsExactly("EQ-001");
     }
-@Test
-void findByIdForUpdateReturnsExistingEquipment() {
-    repository.saveAndFlush(
-            newEquipment("EQ-LOCK-001", "SN-LOCK-001"));
 
-    Equipment found = repository
-            .findByIdForUpdate("EQ-LOCK-001")
-            .orElseThrow();
+    @Test
+    void serialNumberCheckIgnoresTheEquipmentItself() { // SR-EQ-24
+        repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        repository.saveAndFlush(newEquipment("EQ-002", "SN-002"));
 
-    assertThat(found.getEquipmentId())
-            .isEqualTo("EQ-LOCK-001");
-
-    assertThat(found.getStatus())
-            .isEqualTo(EquipmentStatus.AVAILABLE);
+        assertThat(repository.existsBySerialNumberAndEquipmentIdNot("SN-001", "EQ-001")).isFalse();
+        assertThat(repository.existsBySerialNumberAndEquipmentIdNot("SN-001", "EQ-002")).isTrue();
     }
 
-@Test
-void findByIdForUpdateReturnsEmptyForMissingEquipment() {
-    assertThat(repository.findByIdForUpdate("EQ-NOT-FOUND"))
-            .isEmpty();
+    @Test
+    void updateDetailsPersistsAllChangesKeepsStatusAndRefreshesUpdatedAt()
+            throws InterruptedException { // AC-EQ-09, SR-EQ-16
+        Equipment saved = repository.saveAndFlush(newEquipment("EQ-001", "SN-001"));
+        saved.changeStatus(EquipmentStatus.MAINTENANCE);
+        repository.saveAndFlush(saved);
+        entityManager.clear();
+
+        Equipment reloaded = repository.findById("EQ-001").orElseThrow();
+        Instant createdAt = reloaded.getCreatedAt();
+        Instant updatedAtBefore = reloaded.getUpdatedAt();
+
+        Thread.sleep(5);
+        reloaded.updateDetails("Arduino Mega Kit", "Computing", "Laboratory 3", "Extended kit", "SN-002");
+        repository.saveAndFlush(reloaded);
+        entityManager.clear();
+
+        Equipment found = repository.findById("EQ-001").orElseThrow();
+        assertThat(found.getEquipmentId()).isEqualTo("EQ-001");
+        assertThat(found.getName()).isEqualTo("Arduino Mega Kit");
+        assertThat(found.getCategory()).isEqualTo("Computing");
+        assertThat(found.getLocation()).isEqualTo("Laboratory 3");
+        assertThat(found.getDescription()).isEqualTo("Extended kit");
+        assertThat(found.getSerialNumber()).isEqualTo("SN-002");
+        assertThat(found.getStatus()).isEqualTo(EquipmentStatus.MAINTENANCE);
+        assertThat(found.getCreatedAt()).isEqualTo(createdAt);
+        assertThat(found.getUpdatedAt()).isAfter(updatedAtBefore);
+    }
+
+    @Test
+    void findByIdForUpdateReturnsExistingEquipment() {
+        repository.saveAndFlush(newEquipment("EQ-LOCK-001", "SN-LOCK-001"));
+
+        Equipment found = repository.findByIdForUpdate("EQ-LOCK-001").orElseThrow();
+
+        assertThat(found.getEquipmentId()).isEqualTo("EQ-LOCK-001");
+        assertThat(found.getStatus()).isEqualTo(EquipmentStatus.AVAILABLE);
+    }
+
+    @Test
+    void findByIdForUpdateReturnsEmptyForMissingEquipment() {
+        assertThat(repository.findByIdForUpdate("EQ-NOT-FOUND")).isEmpty();
     }
 }
