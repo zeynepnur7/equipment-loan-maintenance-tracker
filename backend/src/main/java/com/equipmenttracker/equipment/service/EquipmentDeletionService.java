@@ -29,7 +29,7 @@ public class EquipmentDeletionService {
     }
 
     @Transactional
-    public void delete(String equipmentId) {
+    public void delete(String equipmentId, String userRole) {
         Equipment equipment = equipmentRepository.findByIdForUpdate(equipmentId)
                 .orElseThrow(() -> new EquipmentNotFoundException(
                         "Equipment not found: " + equipmentId));

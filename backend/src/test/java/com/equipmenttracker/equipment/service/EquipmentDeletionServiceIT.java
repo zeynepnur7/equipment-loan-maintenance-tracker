@@ -68,7 +68,7 @@ class EquipmentDeletionServiceIT {
     void deleteRemovesEquipmentWithoutAnyHistory() {
         createAvailableEquipment();
 
-        deletionService.delete(equipmentId);
+        deletionService.delete(equipmentId,  "LAB_MANAGER");
 
         assertThat(equipmentRepository.findById(equipmentId)).isEmpty();
     }
@@ -78,7 +78,7 @@ class EquipmentDeletionServiceIT {
         createAvailableEquipment();
         maintenanceService.createManualMaintenance(equipmentId, "Broken display", "TECHNICIAN");
 
-        assertThatThrownBy(() -> deletionService.delete(equipmentId))
+        assertThatThrownBy(() -> deletionService.delete(equipmentId, "LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class);
 
         assertThat(equipmentRepository.findById(equipmentId)).isPresent();
@@ -92,7 +92,7 @@ class EquipmentDeletionServiceIT {
         maintenanceService.createManualMaintenance(equipmentId, "Broken display", "TECHNICIAN");
         retirementService.retire(equipmentId, "LAB_MANAGER");
 
-        assertThatThrownBy(() -> deletionService.delete(equipmentId))
+        assertThatThrownBy(() -> deletionService.delete(equipmentId,"LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class);
 
         assertThat(equipmentRepository.findById(equipmentId)).isPresent();
@@ -106,7 +106,7 @@ class EquipmentDeletionServiceIT {
         savedLoan = loanRepository.saveAndFlush(
                 new Loan(equipmentId, "borrower-1", LocalDate.now(), LocalDate.now().plusDays(3)));
 
-        assertThatThrownBy(() -> deletionService.delete(equipmentId))
+        assertThatThrownBy(() -> deletionService.delete(equipmentId,"LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("loan history");
 

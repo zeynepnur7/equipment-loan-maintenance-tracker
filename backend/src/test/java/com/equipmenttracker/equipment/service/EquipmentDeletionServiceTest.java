@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,6 +27,7 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.loan.LoanRepository;
 import com.equipmenttracker.loan.LoanStatus;
+import com.equipmenttracker.loan.LoanException;
 import com.equipmenttracker.maintenance.MaintenanceRecord;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
 
@@ -59,7 +62,7 @@ class EquipmentDeletionServiceTest {
         when(maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc("EQ-001"))
                 .thenReturn(List.of(new MaintenanceRecord("EQ-001", "Broken display")));
 
-        assertThatThrownBy(() -> service.delete("EQ-001"))
+        assertThatThrownBy(() -> service.delete("EQ-001", "LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("maintenance history");
 
@@ -73,13 +76,12 @@ class EquipmentDeletionServiceTest {
         when(loanRepository.existsByEquipmentIdAndStatusIn(
                 "EQ-001", EnumSet.allOf(LoanStatus.class))).thenReturn(true);
 
-        assertThatThrownBy(() -> service.delete("EQ-001"))
+        assertThatThrownBy(() -> service.delete("EQ-001", "LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("loan history");
 
         verify(equipmentRepository, never()).delete(any());
     }
-
         
     @ParameterizedTest
     @EnumSource(value = EquipmentStatus.class, names = {"MAINTENANCE", "LOANED"})
@@ -87,7 +89,7 @@ class EquipmentDeletionServiceTest {
         Equipment equipment = equipmentWithStatus(status);
         when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
 
-        assertThatThrownBy(() -> service.delete("EQ-001"))
+        assertThatThrownBy(() -> service.delete("EQ-001","LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("Available");
 
@@ -99,7 +101,7 @@ class EquipmentDeletionServiceTest {
         Equipment equipment = equipmentWithStatus(EquipmentStatus.RETIRED);
         when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
 
-        assertThatThrownBy(() -> service.delete("EQ-001"))
+        assertThatThrownBy(() -> service.delete("EQ-001", "LAB_MANAGER"))
                 .isInstanceOf(EquipmentDeletionNotAllowedException.class)
                 .hasMessageContaining("Retired");
 
@@ -111,7 +113,7 @@ class EquipmentDeletionServiceTest {
     void deleteRejectsUnknownEquipment() {
         when(equipmentRepository.findByIdForUpdate("EQ-404")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.delete("EQ-404"))
+        assertThatThrownBy(() -> service.delete("EQ-404", "LAB_MANAGER"))
                 .isInstanceOf(EquipmentNotFoundException.class)
                 .hasMessageContaining("EQ-404");
 
@@ -123,8 +125,19 @@ class EquipmentDeletionServiceTest {
         Equipment equipment = equipmentWithStatus(EquipmentStatus.AVAILABLE);
         when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
 
-        service.delete("EQ-001");
+        service.delete("EQ-001", "LAB_MANAGER");
 
         verify(equipmentRepository).delete(equipment);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"BORROWER", "TECHNICIAN"})
+    void deleteRejectsUsersWhoAreNotLabManagers(String role) { // SR-EQ-21
+        assertThatThrownBy(() -> service.delete("EQ-001", role))
+                .isInstanceOf(LoanException.class)
+                .hasMessageContaining("Laboratory Managers");
+
+        verifyNoInteractions(equipmentRepository);
     }
 }
