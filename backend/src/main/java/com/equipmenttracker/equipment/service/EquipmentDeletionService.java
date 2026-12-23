@@ -39,6 +39,11 @@ public class EquipmentDeletionService {
                     "Retired equipment cannot be permanently deleted: " + equipmentId);
         }
 
+        if (equipment.getStatus() != EquipmentStatus.AVAILABLE) {
+            throw new EquipmentDeletionNotAllowedException(
+                    "Only Available equipment can be permanently deleted: " + equipmentId);
+        }
+        
         if (!maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(equipmentId).isEmpty()) {
             throw new EquipmentDeletionNotAllowedException(
                     "Equipment with maintenance history cannot be permanently deleted: "
