@@ -1,8 +1,12 @@
 package com.equipmenttracker.security;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,8 +21,25 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
 
+        AuthenticationEntryPoint unauthorized = (request, response, exception) -> {
+            if (!"XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+                response.setHeader("WWW-Authenticate", "Basic realm=\"Realm\"");
+            }
+            writeError(response, 401,
+                    "{\"code\":\"UNAUTHORIZED\",\"message\":\"Authentication is required.\"}");
+        };
+
+        AccessDeniedHandler forbidden = (request, response, exception) -> {
+            writeError(response, 403,
+                    "{\"code\":\"FORBIDDEN\",\"message\":\"Access is denied.\"}");
+        };
+
         http
-            .httpBasic(Customizer.withDefaults())
+            .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
+
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint(unauthorized)
+                .accessDeniedHandler(forbidden))
 
             .sessionManagement(session -> session
                 .sessionCreationPolicy(
@@ -53,5 +74,14 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    private static void writeError(
+            HttpServletResponse response, int status, String body)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write(body);
     }
 }
