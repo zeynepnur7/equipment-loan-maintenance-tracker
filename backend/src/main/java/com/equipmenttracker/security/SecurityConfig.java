@@ -35,43 +35,48 @@ public class SecurityConfig {
         };
 
         http
-            .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
+                .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
 
-            .exceptionHandling(errors -> errors
-                .authenticationEntryPoint(unauthorized)
-                .accessDeniedHandler(forbidden))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(unauthorized)
+                        .accessDeniedHandler(forbidden))
 
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS))
 
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                .requestMatchers(
-                    HttpMethod.POST, "/api/loans")
-                .hasRole("BORROWER")
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/loans")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/loans/*/return-request")
-                .hasRole("BORROWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/loans/*/return-request")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/loans/*/return-confirm")
-                .hasRole("LAB_MANAGER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/loans/*/return-confirm")
+                        .hasRole("LAB_MANAGER")
 
-                    .requestMatchers(HttpMethod.POST, "/api/waiting-requests")
-                    .hasRole("BORROWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/loans/*/renew")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(HttpMethod.GET, "/api/csrf")
-                .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/waiting-requests")
+                        .hasRole("BORROWER")
 
-                .requestMatchers(HttpMethod.GET, "/actuator/health")
-                .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/csrf")
+                        .authenticated()
 
-                .anyRequest().denyAll()
-            );
+                        .requestMatchers(HttpMethod.GET, "/actuator/health")
+                        .permitAll()
+
+                        .anyRequest().denyAll()
+                );
 
         return http.build();
     }

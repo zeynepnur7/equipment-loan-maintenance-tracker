@@ -9,7 +9,8 @@ public record LoanResponse(
         LocalDate loanDate,
         LocalDate dueDate,
         LoanStatus status,
-        ReturnCondition returnCondition
+        ReturnCondition returnCondition,
+        boolean renewed
 ) {
     public static LoanResponse from(Loan loan) {
         return new LoanResponse(
@@ -19,7 +20,8 @@ public record LoanResponse(
                 loan.getLoanDate(),
                 loan.getDueDate(),
                 loan.getStatus(),
-                loan.getReturnCondition()
+                loan.getReturnCondition(),
+                loan.isRenewed()
         );
     }
 }

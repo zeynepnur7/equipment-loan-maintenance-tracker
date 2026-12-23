@@ -70,15 +70,18 @@ class LoanAuthorizationMatrixTest {
 
     @ParameterizedTest
     @CsvSource({
-        "BORROWER-1,CREATE,201",
-        "MANAGER-1,CREATE,403",
-        "TECHNICIAN-1,CREATE,403",
-        "BORROWER-1,REQUEST_RETURN,200",
-        "MANAGER-1,REQUEST_RETURN,403",
-        "TECHNICIAN-1,REQUEST_RETURN,403",
-        "BORROWER-1,CONFIRM_RETURN,403",
-        "MANAGER-1,CONFIRM_RETURN,200",
-        "TECHNICIAN-1,CONFIRM_RETURN,403"
+            "BORROWER-1,CREATE,201",
+            "MANAGER-1,CREATE,403",
+            "TECHNICIAN-1,CREATE,403",
+            "BORROWER-1,REQUEST_RETURN,200",
+            "MANAGER-1,REQUEST_RETURN,403",
+            "TECHNICIAN-1,REQUEST_RETURN,403",
+            "BORROWER-1,CONFIRM_RETURN,403",
+            "MANAGER-1,CONFIRM_RETURN,200",
+            "TECHNICIAN-1,CONFIRM_RETURN,403",
+            "BORROWER-1,RENEW,200",
+            "MANAGER-1,RENEW,403",
+            "TECHNICIAN-1,RENEW,403"
     })
     void verifyAuthorizationMatrix(
             String username,
@@ -98,23 +101,25 @@ class LoanAuthorizationMatrixTest {
                     "/api/loans/LN-1/return-request";
             case "CONFIRM_RETURN" ->
                     "/api/loans/LN-1/return-confirm";
+            case "RENEW" ->
+                    "/api/loans/LN-1/renew";
             default -> throw new IllegalArgumentException(operation);
         };
 
         String body = switch (operation) {
             case "CREATE" ->
-                "{\"equipmentId\":\"EQ-1\",\"dueDate\":\""
-                        + LocalDate.now().plusDays(1) + "\"}";
+                    "{\"equipmentId\":\"EQ-1\",\"dueDate\":\""
+                            + LocalDate.now().plusDays(1) + "\"}";
             case "CONFIRM_RETURN" ->
                     "{\"condition\":\"GOOD\"}";
             default -> "{}";
         };
 
         mockMvc.perform(post(endpoint)
-                .with(csrf())
-                .with(httpBasic(username, password))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                        .with(csrf())
+                        .with(httpBasic(username, password))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().is(expectedStatus))
                 .andExpect(result -> {
                     if (expectedStatus == 403) {
@@ -129,16 +134,19 @@ class LoanAuthorizationMatrixTest {
         } else {
             switch (operation) {
                 case "CREATE" -> verify(loanService)
-                    .createLoan(eq(username), eq("BORROWER"),
-                            any(CreateLoanRequest.class));
+                        .createLoan(eq(username), eq("BORROWER"),
+                                any(CreateLoanRequest.class));
 
                 case "REQUEST_RETURN" -> verify(loanService)
-                    .requestReturn("LN-1", username, "BORROWER");
+                        .requestReturn("LN-1", username, "BORROWER");
 
                 case "CONFIRM_RETURN" -> verify(loanService)
-                    .confirmReturn(eq("LN-1"),
-                        any(ConfirmReturnRequest.class),
-                        eq("LAB_MANAGER"));
+                        .confirmReturn(eq("LN-1"),
+                                any(ConfirmReturnRequest.class),
+                                eq("LAB_MANAGER"));
+
+                case "RENEW" -> verify(loanService)
+                        .renewLoan("LN-1", username, "BORROWER");
             }
         }
     }
@@ -147,10 +155,10 @@ class LoanAuthorizationMatrixTest {
     void invalidPasswordIsRejected() throws Exception {
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                .with(csrf())
-                .with(httpBasic("MANAGER-1", "incorrect-password"))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"condition\":\"GOOD\"}"))
+                        .with(csrf())
+                        .with(httpBasic("MANAGER-1", "incorrect-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"condition\":\"GOOD\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(header().string("WWW-Authenticate", "Basic realm=\"Realm\""))
@@ -164,9 +172,9 @@ class LoanAuthorizationMatrixTest {
     void missingCsrfTokenIsRejected() throws Exception {
 
         mockMvc.perform(post("/api/loans/LN-1/return-confirm")
-                .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"condition\":\"GOOD\"}"))
+                        .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"condition\":\"GOOD\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
@@ -192,7 +200,7 @@ class LoanAuthorizationMatrixTest {
             throws Exception {
 
         MvcResult result = mockMvc.perform(get("/api/csrf")
-                .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andReturn();
@@ -207,11 +215,11 @@ class LoanAuthorizationMatrixTest {
         assertNotNull(session);
 
         mockMvc.perform(post("/api/loans/LN-1/return-request")
-                .session(session)
-                .with(httpBasic("BORROWER-1", BORROWER_PASSWORD))
-                .header("X-CSRF-TOKEN", token)
-                .header("X-User-Id", "FAKE-USER")
-                .header("X-User-Role", "LAB_MANAGER"))
+                        .session(session)
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD))
+                        .header("X-CSRF-TOKEN", token)
+                        .header("X-User-Id", "FAKE-USER")
+                        .header("X-User-Role", "LAB_MANAGER"))
                 .andExpect(status().isOk());
 
         verify(loanService).requestReturn(
