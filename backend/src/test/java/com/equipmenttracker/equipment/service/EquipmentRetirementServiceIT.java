@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.UUID;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
@@ -71,6 +73,27 @@ class EquipmentRetirementServiceIT {
         assertThat(records.get(0).getStatus()).isEqualTo(MaintenanceStatus.CLOSED_RETIRED);
         assertThat(records.get(0).getCompletionDate()).isNotNull();
     }
+
+    @Test
+    void retireFromInProgressMaintenancePreservesStartDate() { // AC-MT-17
+        createEquipmentUnderMaintenance();
+        MaintenanceRecord record =
+                maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(equipmentId).get(0);
+        ReflectionTestUtils.setField(record, "status", MaintenanceStatus.IN_PROGRESS);
+        ReflectionTestUtils.setField(record, "startDate", LocalDateTime.now().minusHours(2));
+        maintenanceRepository.saveAndFlush(record);
+        LocalDateTime storedStartDate =
+                maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(equipmentId)
+                        .get(0).getStartDate();
+
+        retirementService.retire(equipmentId, "LAB_MANAGER");
+
+        MaintenanceRecord closed =
+                maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(equipmentId).get(0);
+        assertThat(closed.getStatus()).isEqualTo(MaintenanceStatus.CLOSED_RETIRED);
+        assertThat(closed.getStartDate()).isEqualTo(storedStartDate);
+        assertThat(closed.getCompletionDate()).isNotNull();
+    }   
 
     @Test
     void failureAfterRetirementRollsBackEquipmentAndRecord() {
