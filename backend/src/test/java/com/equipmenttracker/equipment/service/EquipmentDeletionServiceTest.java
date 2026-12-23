@@ -13,6 +13,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -78,6 +80,20 @@ class EquipmentDeletionServiceTest {
         verify(equipmentRepository, never()).delete(any());
     }
 
+        
+    @ParameterizedTest
+    @EnumSource(value = EquipmentStatus.class, names = {"MAINTENANCE", "LOANED"})
+    void deleteRejectsEquipmentThatIsNotAvailable(EquipmentStatus status) { // BR-EQ-03
+        Equipment equipment = equipmentWithStatus(status);
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+
+        assertThatThrownBy(() -> service.delete("EQ-001"))
+                .isInstanceOf(EquipmentDeletionNotAllowedException.class)
+                .hasMessageContaining("Available");
+
+        verify(equipmentRepository, never()).delete(any());
+    }
+    
     @Test
     void deleteRejectsRetiredEquipment() { // SR-EQ-28
         Equipment equipment = equipmentWithStatus(EquipmentStatus.RETIRED);
