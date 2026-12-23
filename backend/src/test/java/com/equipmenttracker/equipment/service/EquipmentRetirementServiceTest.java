@@ -27,6 +27,8 @@ import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.loan.LoanException;
+import com.equipmenttracker.loan.LoanRepository;
+import com.equipmenttracker.loan.LoanStatus;
 import com.equipmenttracker.maintenance.MaintenanceRecord;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
 import com.equipmenttracker.maintenance.MaintenanceStatus;
@@ -45,8 +47,12 @@ class EquipmentRetirementServiceTest {
     @Mock
     private MaintenanceRepository maintenanceRepository;
 
+    @Mock
+    private LoanRepository loanRepository;
+
     @InjectMocks
     private EquipmentRetirementService service;
+
 
     private static Equipment equipmentWithStatus(EquipmentStatus status) {
         Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
@@ -154,5 +160,21 @@ class EquipmentRetirementServiceTest {
         service.retire("EQ-001", MANAGER);
 
         verifyNoInteractions(maintenanceRepository);
+    }
+
+    @Test
+    void retireRejectsEquipmentWithActiveLoanEvenIfStatusIsNotLoaned() { // SR-EQ-18, AC-EQ-14
+        Equipment equipment = equipmentWithStatus(EquipmentStatus.AVAILABLE);
+        when(equipmentRepository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(loanRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-001", EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED)))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.retire("EQ-001", "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .hasMessageContaining("active loan");
+
+        assertThat(equipment.getStatus()).isEqualTo(EquipmentStatus.AVAILABLE);
+        verify(equipmentRepository, never()).saveAndFlush(any());
     }
 }

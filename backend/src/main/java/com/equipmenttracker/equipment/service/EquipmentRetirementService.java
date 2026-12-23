@@ -13,18 +13,23 @@ import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import com.equipmenttracker.loan.LoanException;
 import com.equipmenttracker.maintenance.MaintenanceRepository;
 import com.equipmenttracker.maintenance.MaintenanceStatus;
+import com.equipmenttracker.loan.LoanRepository;
+import com.equipmenttracker.loan.LoanStatus;
 
 @Service
 public class EquipmentRetirementService {
 
     private final EquipmentRepository equipmentRepository;
     private final MaintenanceRepository maintenanceRepository;
+    private final LoanRepository loanRepository;
 
     public EquipmentRetirementService(
             EquipmentRepository equipmentRepository,
-            MaintenanceRepository maintenanceRepository) {
+            MaintenanceRepository maintenanceRepository,
+            LoanRepository loanRepository) {
         this.equipmentRepository = equipmentRepository;
         this.maintenanceRepository = maintenanceRepository;
+        this.loanRepository = loanRepository;
     }
 
     @Transactional
@@ -41,6 +46,13 @@ public class EquipmentRetirementService {
                         "Equipment not found: " + equipmentId));
 
         EquipmentStatus previousStatus = equipment.getStatus();
+        
+        if (loanRepository.existsByEquipmentIdAndStatusIn(
+                equipmentId, EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED))) {
+            throw new LoanException(HttpStatus.CONFLICT, "EQUIPMENT_HAS_ACTIVE_LOAN",
+                    "Equipment with an active loan cannot be retired.");
+        }
+        
         equipment.changeStatus(EquipmentStatus.RETIRED);
 
         if (previousStatus == EquipmentStatus.MAINTENANCE) {
