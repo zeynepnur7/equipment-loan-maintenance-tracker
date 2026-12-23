@@ -8,7 +8,7 @@ This document defines the business rules governing equipment identification, ava
 |---|---|
 | BR-EQ-01 | Every equipment item must have a unique Equipment ID. The generation method is pending team decision (OD-EQ-01). |
 | BR-EQ-02 | If a Serial Number is provided, it must be unique across equipment records. |
-| BR-EQ-03 | Equipment records with loan or maintenance history must not be permanently deleted. |
+| BR-EQ-03 | Equipment may be permanently deleted only if its status is Available and it has no loan or maintenance history (for example, equipment registered by mistake). Retired equipment and equipment with historical records must never be deleted. Only Laboratory Managers may delete equipment. |
 | BR-EQ-04 | Every equipment item must belong to exactly one equipment category. The category list is pending team approval (OD-EQ-02). Student and Staff are borrower categories, not equipment categories. |
 
 ## 2. Shared Rules Applied to Equipment
@@ -121,7 +121,7 @@ This section defines the business rules governing maintenance operations, equipm
 
 - BR-02: Equipment under maintenance cannot be borrowed.
 - BR-07: Only authorized roles can change equipment and maintenance statuses.
-- BR-EQ-03: Equipment with maintenance history cannot be permanently deleted.
+- BR-EQ-03: Equipment can be permanently deleted only when it is Available and has no loan or maintenance history.
 - BR-19: Confirming a damaged return automatically creates a maintenance record and changes the equipment status to Maintenance (D1).
 
 ---
