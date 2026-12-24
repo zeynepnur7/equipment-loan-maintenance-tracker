@@ -120,10 +120,9 @@ class LoanRenewalIT {
         assertThat(reloadedAfterReject.isRenewed()).isTrue();
     }
 
-    // CHG-01 (v1 baseline): renewal succeeds while another borrower holds an OPEN waiting request.
-    // LN-11 will intentionally replace this with a WAITING_REQUEST_EXISTS rejection test.
+    // CHG-01 (v2): replaces v1_borrowerCanRenewEvenWhenAnotherBorrowerHasOpenWaitingRequest (SC-04 / §12 change trail).
     @Test
-    void v1_borrowerCanRenewEvenWhenAnotherBorrowerHasOpenWaitingRequest() {
+    void chg01_borrowerCannotRenewWhenAnotherBorrowerHasOpenWaitingRequest() {
         String equipmentId = "EQ-" + UUID.randomUUID();
         String borrowerId = "BORROWER-" + UUID.randomUUID();
         String waiterId = "WAITER-" + UUID.randomUUID();
@@ -140,6 +139,46 @@ class LoanRenewalIT {
                 waiterId, "BORROWER", new CreateWaitingRequest(equipmentId));
         assertThat(waitingRequest.status()).isEqualTo(WaitingRequestStatus.OPEN);
 
+        assertThatThrownBy(() -> loanService.renewLoan(created.loanId(), borrowerId, "BORROWER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("WAITING_REQUEST_EXISTS");
+                });
+
+        Loan reloadedLoan = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(reloadedLoan.getDueDate()).isEqualTo(initialDueDate);
+        assertThat(reloadedLoan.isRenewed()).isFalse();
+
+        WaitingRequest reloadedWait = waitingRequestRepository
+                .findById(waitingRequest.waitingRequestId())
+                .orElseThrow();
+        assertThat(reloadedWait.getStatus()).isEqualTo(WaitingRequestStatus.OPEN);
+    }
+
+    @Test
+    void borrowerCanRenewWhenOtherBorrowersWaitingRequestIsClosed() {
+        String equipmentId = "EQ-" + UUID.randomUUID();
+        String borrowerId = "BORROWER-" + UUID.randomUUID();
+        String waiterId = "WAITER-" + UUID.randomUUID();
+        LocalDate initialDueDate = TODAY.plusDays(7);
+
+        createAvailableEquipment(equipmentId);
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        userCategoryGateway.register(waiterId, UserCategory.STUDENT);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(equipmentId, initialDueDate));
+
+        WaitingRequestResponse waitingRequest = waitingRequestService.createWaitingRequest(
+                waiterId, "BORROWER", new CreateWaitingRequest(equipmentId));
+        WaitingRequest storedRequest = waitingRequestRepository
+                .findById(waitingRequest.waitingRequestId())
+                .orElseThrow();
+        storedRequest.close();
+        waitingRequestRepository.saveAndFlush(storedRequest);
+
         LoanResponse renewed = loanService.renewLoan(created.loanId(), borrowerId, "BORROWER");
         assertThat(renewed.dueDate()).isEqualTo(initialDueDate.plusDays(7));
         assertThat(renewed.renewed()).isTrue();
@@ -147,10 +186,29 @@ class LoanRenewalIT {
         Loan reloadedLoan = loanRepository.findById(created.loanId()).orElseThrow();
         assertThat(reloadedLoan.getDueDate()).isEqualTo(initialDueDate.plusDays(7));
         assertThat(reloadedLoan.isRenewed()).isTrue();
+    }
 
-        WaitingRequest reloadedWait = waitingRequestRepository
-                .findById(waitingRequest.waitingRequestId())
-                .orElseThrow();
-        assertThat(reloadedWait.getStatus()).isEqualTo(WaitingRequestStatus.OPEN);
+    @Test
+    void borrowerCanRenewWhenOnlyOwnOpenWaitingRequestExists() {
+        String equipmentId = "EQ-" + UUID.randomUUID();
+        String borrowerId = "BORROWER-" + UUID.randomUUID();
+        LocalDate initialDueDate = TODAY.plusDays(7);
+
+        createAvailableEquipment(equipmentId);
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(equipmentId, initialDueDate));
+
+        // Seed directly to bypass WaitingRequestService's own-loan guard and exercise BorrowerIdNot in PostgreSQL.
+        waitingRequestRepository.saveAndFlush(new WaitingRequest(equipmentId, borrowerId));
+
+        LoanResponse renewed = loanService.renewLoan(created.loanId(), borrowerId, "BORROWER");
+        assertThat(renewed.dueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(renewed.renewed()).isTrue();
+
+        Loan reloadedLoan = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(reloadedLoan.getDueDate()).isEqualTo(initialDueDate.plusDays(7));
+        assertThat(reloadedLoan.isRenewed()).isTrue();
     }
 }

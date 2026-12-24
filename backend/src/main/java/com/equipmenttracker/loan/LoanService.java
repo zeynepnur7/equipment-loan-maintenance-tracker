@@ -297,6 +297,14 @@ public class LoanService {
                     "Overdue loans cannot be renewed.");
         }
 
+        if (waitingRequestRepository.existsByEquipmentIdAndBorrowerIdNotAndStatus(
+                loan.getEquipmentId(), borrowerId, WaitingRequestStatus.OPEN)) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "WAITING_REQUEST_EXISTS",
+                    "Loan cannot be renewed while another borrower has an open waiting request for this equipment.");
+        }
+
         long originalDurationDays = ChronoUnit.DAYS.between(loan.getLoanDate(), loan.getDueDate());
         LocalDate newDueDate = loan.getDueDate().plusDays(originalDurationDays);
 

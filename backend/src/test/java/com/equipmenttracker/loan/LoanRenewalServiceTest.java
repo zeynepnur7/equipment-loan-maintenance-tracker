@@ -161,6 +161,43 @@ class LoanRenewalServiceTest {
     }
 
     @Test
+    void renewLoan_whenAnotherBorrowerHasOpenWaitingRequest_rejectsWithWaitingRequestExists() {
+        LocalDate originalDueDate = TODAY.plusDays(3);
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(4), originalDueDate);
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(waitingRequestRepository.existsByEquipmentIdAndBorrowerIdNotAndStatus(
+                "EQ-1", "BORROWER-1", WaitingRequestStatus.OPEN)).thenReturn(true);
+
+        assertThatThrownBy(() -> loanService.renewLoan("LN-1", "BORROWER-1", "BORROWER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("WAITING_REQUEST_EXISTS");
+                });
+
+        assertThat(loan.getDueDate()).isEqualTo(originalDueDate);
+        assertThat(loan.isRenewed()).isFalse();
+        verify(loanRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void renewLoan_whenNoOtherBorrowerHasOpenWaitingRequest_checksOnlyOtherBorrowersOpenRequestsAndSucceeds() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(4), TODAY.plusDays(3));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(waitingRequestRepository.existsByEquipmentIdAndBorrowerIdNotAndStatus(
+                "EQ-1", "BORROWER-1", WaitingRequestStatus.OPEN)).thenReturn(false);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoanResponse response = loanService.renewLoan("LN-1", "BORROWER-1", "BORROWER");
+
+        assertThat(response.dueDate()).isEqualTo(TODAY.plusDays(10));
+        assertThat(response.renewed()).isTrue();
+        verify(waitingRequestRepository).existsByEquipmentIdAndBorrowerIdNotAndStatus(
+                "EQ-1", "BORROWER-1", WaitingRequestStatus.OPEN);
+    }
+
+    @Test
     void renewLoan_rejectsUnknownLoanWith404() {
         when(loanRepository.findById("LN-404")).thenReturn(Optional.empty());
 
