@@ -253,8 +253,10 @@ class LoanReturnIT {
         Equipment persistedEquipment = equipmentRepository.findById(eqId).orElseThrow();
         assertThat(persistedEquipment.getStatus()).isEqualTo(EquipmentStatus.MAINTENANCE);
 
+        String secondBorrowerId = "STUDENT-" + UUID.randomUUID();
+        userCategoryGateway.register(secondBorrowerId, UserCategory.STUDENT);
         assertThatThrownBy(() -> loanService.createLoan(
-                borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate)))
+                secondBorrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate)))
                 .isInstanceOf(LoanException.class)
                 .satisfies(ex -> {
                     LoanException loanEx = (LoanException) ex;

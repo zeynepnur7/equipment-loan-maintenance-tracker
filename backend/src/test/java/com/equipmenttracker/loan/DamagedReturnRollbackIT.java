@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.RepeatedTest;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,7 +71,7 @@ class DamagedReturnRollbackIT {
         createdEquipmentIds.clear();
     }
 
-    @Test
+    @RepeatedTest(10)
     void damagedReturn_rollsBackLoanAndMaintenanceWhenEquipmentUpdateFails() {
         String borrowerId = "STUDENT-" + UUID.randomUUID();
         String eqId = "EQ-" + UUID.randomUUID();
@@ -104,7 +104,7 @@ class DamagedReturnRollbackIT {
         assertThat(persistedEquipment.getStatus()).isEqualTo(EquipmentStatus.LOANED);
     }
 
-    @Test
+    @RepeatedTest(10)
     void damagedReturn_rollsBackLoanWhenMaintenancePersistenceFails() {
         String borrowerId = "STUDENT-" + UUID.randomUUID();
         String eqId = "EQ-" + UUID.randomUUID();

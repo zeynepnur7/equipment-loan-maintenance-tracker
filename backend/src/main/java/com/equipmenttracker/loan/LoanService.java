@@ -234,13 +234,13 @@ public class LoanService {
                 ? EquipmentStatus.MAINTENANCE
                 : EquipmentStatus.AVAILABLE;
 
-        EquipmentStatusTransitions.validate(currentEquipmentStatus, targetEquipmentStatus);
         if (currentEquipmentStatus != EquipmentStatus.LOANED) {
             throw new LoanException(
                     HttpStatus.CONFLICT,
                     "INVALID_EQUIPMENT_TRANSITION",
                     "Equipment must be LOANED to confirm return (current status: " + currentEquipmentStatus + ").");
         }
+        EquipmentStatusTransitions.validate(currentEquipmentStatus, targetEquipmentStatus);
 
         if (condition == ReturnCondition.DAMAGED
                 && maintenanceRepository.existsByEquipmentIdAndStatusIn(
