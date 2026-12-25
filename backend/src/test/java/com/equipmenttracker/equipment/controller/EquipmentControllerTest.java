@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 import java.util.UUID;
 import java.util.List;
@@ -37,6 +39,7 @@ import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
 import com.equipmenttracker.equipment.service.UpdateEquipmentRequest;
+import com.equipmenttracker.equipment.service.EquipmentDeletionNotAllowedException;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import com.equipmenttracker.loan.LoanException;
@@ -339,5 +342,42 @@ class EquipmentControllerTest {
         retireAsManager()
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EQUIPMENT_HAS_ACTIVE_LOAN"));
+    }
+
+    @Test
+    void managerDeletesEquipmentAndGets204() throws Exception { // BR-EQ-03
+        mockMvc.perform(delete("/api/equipment/EQ-001")
+                        .with(csrf())
+                        .with(httpBasic("MANAGER-1", MANAGER_PASSWORD)))
+                .andExpect(status().isNoContent());
+
+        verify(deletionService).delete("EQ-001", "LAB_MANAGER");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BORROWER-1", "TECHNICIAN-1"})
+    void borrowersAndTechniciansCannotDeleteEquipment(String username) throws Exception { // SR-EQ-21
+        String password = "BORROWER-1".equals(username) ? BORROWER_PASSWORD : TECHNICIAN_PASSWORD;
+
+        mockMvc.perform(delete("/api/equipment/EQ-001")
+                        .with(csrf())
+                        .with(httpBasic(username, password)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(deletionService);
+    }
+
+    @Test
+    void deleteNotAllowedReturns409() throws Exception { // SR-EQ-25, SR-EQ-28
+        doThrow(new EquipmentDeletionNotAllowedException(
+                "Retired equipment cannot be permanently deleted: EQ-001"))
+                .when(deletionService).delete("EQ-001", "LAB_MANAGER");
+
+        mockMvc.perform(delete("/api/equipment/EQ-001")
+                        .with(csrf())
+                        .with(httpBasic("MANAGER-1", MANAGER_PASSWORD)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DELETION_NOT_ALLOWED"));
     }
 }
