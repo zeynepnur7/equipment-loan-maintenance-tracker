@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.util.UUID;
 
@@ -34,6 +35,7 @@ import com.equipmenttracker.security.DemoUserConfig;
 import com.equipmenttracker.security.SecurityConfig;
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
 import com.equipmenttracker.equipment.service.InvalidEquipmentException;
+import com.equipmenttracker.equipment.service.EquipmentNotFoundException;
 
 /**
  * KAN-73: equipment REST API and authorization matrix (SR-EQ-01, SR-EQ-21).
@@ -134,5 +136,36 @@ class EquipmentControllerTest {
         createAsManager()
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_EQUIPMENT"));
+    }
+
+    @Test
+    void anyAuthenticatedUserCanGetEquipmentById() throws Exception { // SR-EQ-07, SR-EQ-08
+        when(equipmentService.getById("EQ-001"))
+                .thenReturn(new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2"));
+
+        mockMvc.perform(get("/api/equipment/EQ-001")
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipmentId").value("EQ-001"))
+                .andExpect(jsonPath("$.location").value("Laboratory 2"));
+    }
+
+    @Test
+    void getUnknownEquipmentReturns404() throws Exception {
+        when(equipmentService.getById("EQ-404"))
+                .thenThrow(new EquipmentNotFoundException("Equipment not found: EQ-404"));
+
+        mockMvc.perform(get("/api/equipment/EQ-404")
+                        .with(httpBasic("TECHNICIAN-1", TECHNICIAN_PASSWORD)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("EQUIPMENT_NOT_FOUND"));
+    }
+
+    @Test
+    void getEquipmentWithoutCredentialsReturns401() throws Exception {
+        mockMvc.perform(get("/api/equipment/EQ-001"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(equipmentService);
     }
 }
