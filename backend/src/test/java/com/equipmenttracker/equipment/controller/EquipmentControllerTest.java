@@ -1,0 +1,106 @@
+package com.equipmenttracker.equipment.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
+import com.equipmenttracker.equipment.service.EquipmentDeletionService;
+import com.equipmenttracker.equipment.service.EquipmentRetirementService;
+import com.equipmenttracker.equipment.service.EquipmentService;
+import com.equipmenttracker.security.DemoUserConfig;
+import com.equipmenttracker.security.SecurityConfig;
+
+/**
+ * KAN-73: equipment REST API and authorization matrix (SR-EQ-01, SR-EQ-21).
+ */
+@WebMvcTest(EquipmentController.class)
+@Import({SecurityConfig.class, DemoUserConfig.class})
+class EquipmentControllerTest {
+
+    private static final String BORROWER_PASSWORD = UUID.randomUUID().toString();
+    private static final String MANAGER_PASSWORD = UUID.randomUUID().toString();
+    private static final String TECHNICIAN_PASSWORD = UUID.randomUUID().toString();
+
+    @DynamicPropertySource
+    static void configurePasswords(DynamicPropertyRegistry registry) {
+        registry.add("TRACKER_BORROWER_PASSWORD", () -> BORROWER_PASSWORD);
+        registry.add("TRACKER_MANAGER_PASSWORD", () -> MANAGER_PASSWORD);
+        registry.add("TRACKER_TECHNICIAN_PASSWORD", () -> TECHNICIAN_PASSWORD);
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private EquipmentService equipmentService;
+
+    @MockitoBean
+    private EquipmentRetirementService retirementService;
+
+    @MockitoBean
+    private EquipmentDeletionService deletionService;
+
+    private static final String CREATE_BODY = """
+            {"equipmentId":"EQ-001","name":"Arduino Uno Kit","category":"Electronics",
+             "location":"Laboratory 2","description":"Starter kit","serialNumber":"SN-1"}
+            """;
+
+    @Test
+    void managerCreatesEquipmentAndGets201() { // SR-EQ-01
+        when(equipmentService.create(any(CreateEquipmentRequest.class)))
+                .thenReturn(new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2"));
+
+        try {
+            mockMvc.perform(post("/api/equipment")
+                            .with(csrf())
+                            .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(CREATE_BODY))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.equipmentId").value("EQ-001"))
+                    .andExpect(jsonPath("$.name").value("Arduino Uno Kit"));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+
+        verify(equipmentService).create(any(CreateEquipmentRequest.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BORROWER-1", "TECHNICIAN-1"})
+    void borrowersAndTechniciansCannotCreateEquipment(String username) throws Exception { // SR-EQ-21
+        String password = "BORROWER-1".equals(username) ? BORROWER_PASSWORD : TECHNICIAN_PASSWORD;
+
+        mockMvc.perform(post("/api/equipment")
+                        .with(csrf())
+                        .with(httpBasic(username, password))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CREATE_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(equipmentService);
+    }
+}
