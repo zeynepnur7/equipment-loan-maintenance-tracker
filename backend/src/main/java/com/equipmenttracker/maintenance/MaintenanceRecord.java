@@ -97,6 +97,60 @@ public class MaintenanceRecord {
         return record;
     }
 
+
+    public void start(LocalDateTime startedAt, String technicianId) {
+        if (status != MaintenanceStatus.OPEN) {
+            throw new IllegalStateException(
+                    "Only open maintenance can be started");
+        }
+
+        if (startedAt == null) {
+            throw new IllegalArgumentException(
+                    "Start date is required");
+        }
+
+        if (technicianId == null || technicianId.isBlank()
+                || technicianId.length() > 64) {
+            throw new IllegalArgumentException(
+                    "Valid technician ID is required");
+        }
+
+        this.status = MaintenanceStatus.IN_PROGRESS;
+        this.startDate = startedAt;
+        this.technicianId = technicianId;
+    }
+
+    public void updateDetails(String description, String notes) {
+        if (status != MaintenanceStatus.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "Only in-progress maintenance can be updated");
+        }
+
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Description is required");
+        }
+
+        this.description = description;
+        this.notes = notes;
+    }
+
+    public void complete(LocalDateTime completedAt) {
+        if (status != MaintenanceStatus.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "Only in-progress maintenance can be completed");
+        }
+
+        if (completedAt == null || startDate == null
+                || completedAt.isBefore(startDate)) {
+            throw new IllegalArgumentException(
+                    "Valid completion date is required");
+        }
+
+        this.status = MaintenanceStatus.COMPLETED;
+        this.completionDate = completedAt;
+    }
+
     public void closeAsRetired(LocalDateTime closedAt) {
         if (closedAt == null) {
             throw new IllegalArgumentException("Closing time is required");

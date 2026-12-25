@@ -75,6 +75,27 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health")
                         .permitAll()
 
+
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/maintenance")
+                        .hasAnyRole("TECHNICIAN", "LAB_MANAGER")
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/maintenance",
+                                "/api/maintenance/*/start",
+                                "/api/maintenance/*/complete")
+                        .hasRole("TECHNICIAN")
+
+                        .requestMatchers(
+                                HttpMethod.PUT, "/api/maintenance/*")
+                        .hasRole("TECHNICIAN")
+
+
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/loans/overdue")
+                        .hasRole("LAB_MANAGER")
+
                         .anyRequest().denyAll()
                 );
 
