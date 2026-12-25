@@ -23,6 +23,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
@@ -31,6 +32,8 @@ import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
 import com.equipmenttracker.security.DemoUserConfig;
 import com.equipmenttracker.security.SecurityConfig;
+import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
+import com.equipmenttracker.equipment.service.InvalidEquipmentException;
 
 /**
  * KAN-73: equipment REST API and authorization matrix (SR-EQ-01, SR-EQ-21).
@@ -102,5 +105,34 @@ class EquipmentControllerTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         verifyNoInteractions(equipmentService);
+    }
+
+    private ResultActions createAsManager() throws Exception {
+        return mockMvc.perform(post("/api/equipment")
+                .with(csrf())
+                .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(CREATE_BODY));
+    }
+
+    @Test
+    void createWithInvalidInputReturns400() throws Exception { // SR-EQ-06, SR-EQ-22
+        when(equipmentService.create(any(CreateEquipmentRequest.class)))
+                .thenThrow(new InvalidEquipmentException("Name is required"));
+
+        createAsManager()
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_EQUIPMENT"))
+                .andExpect(jsonPath("$.message").value("Name is required"));
+    }
+
+    @Test
+    void createWithDuplicateEquipmentReturns409() throws Exception { // SR-EQ-05
+        when(equipmentService.create(any(CreateEquipmentRequest.class)))
+                .thenThrow(new DuplicateEquipmentException("Equipment ID already exists: EQ-001"));
+
+        createAsManager()
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_EQUIPMENT"));
     }
 }
