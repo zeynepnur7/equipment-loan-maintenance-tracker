@@ -2,6 +2,8 @@ package com.equipmenttracker.equipment.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,5 +36,10 @@ public class EquipmentController {
             @RequestBody CreateEquipmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(EquipmentResponse.from(equipmentService.create(request)));
+    }
+    
+    @GetMapping("/{equipmentId}")
+    public EquipmentResponse getById(@PathVariable String equipmentId) {
+        return EquipmentResponse.from(equipmentService.getById(equipmentId));
     }
 }

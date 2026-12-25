@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
+import com.equipmenttracker.equipment.service.EquipmentNotFoundException;
 import com.equipmenttracker.equipment.service.InvalidEquipmentException;
 
 @RestControllerAdvice(assignableTypes = EquipmentController.class)
@@ -21,6 +22,12 @@ public class EquipmentExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateEquipmentException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse("DUPLICATE_EQUIPMENT", ex.getMessage()));
+    }
+
+    @ExceptionHandler(EquipmentNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(EquipmentNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse("EQUIPMENT_NOT_FOUND", ex.getMessage()));
     }
 
     public record ErrorResponse(String code, String message) {
