@@ -1,5 +1,7 @@
 package com.equipmenttracker.equipment.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,8 +9,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.equipmenttracker.equipment.Equipment;
+import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
 import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
@@ -41,5 +46,16 @@ public class EquipmentController {
     @GetMapping("/{equipmentId}")
     public EquipmentResponse getById(@PathVariable String equipmentId) {
         return EquipmentResponse.from(equipmentService.getById(equipmentId));
+    }
+
+    @GetMapping
+    public List<EquipmentResponse> list(
+            @RequestParam(name = "query", required = false) String query,
+            @RequestParam(name = "status", required = false) EquipmentStatus status,
+            @RequestParam(name = "category", required = false) String category) {
+        List<Equipment> equipment = (query != null && !query.isBlank())
+                ? equipmentService.search(query)
+                : equipmentService.filter(status, category);
+        return equipment.stream().map(EquipmentResponse::from).toList();
     }
 }
