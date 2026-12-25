@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +32,7 @@ import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
 import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
+import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.security.DemoUserConfig;
 import com.equipmenttracker.security.SecurityConfig;
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
@@ -165,6 +167,51 @@ class EquipmentControllerTest {
     void getEquipmentWithoutCredentialsReturns401() throws Exception {
         mockMvc.perform(get("/api/equipment/EQ-001"))
                 .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(equipmentService);
+    }
+
+    @Test
+    void listWithoutParametersReturnsAllEquipment() throws Exception { // SR-EQ-07
+        when(equipmentService.filter(null, null)).thenReturn(List.of(
+                new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2"),
+                new Equipment("EQ-002", "Oscilloscope", "Electronics", "Laboratory 1")));
+
+        mockMvc.perform(get("/api/equipment")
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].equipmentId").value("EQ-001"));
+    }
+
+    @Test
+    void listFiltersByStatusAndCategory() throws Exception { // SR-EQ-10, SR-EQ-11
+        mockMvc.perform(get("/api/equipment")
+                        .param("status", "AVAILABLE")
+                        .param("category", "Electronics")
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                .andExpect(status().isOk());
+
+        verify(equipmentService).filter(EquipmentStatus.AVAILABLE, "Electronics");
+    }
+
+    @Test
+    void listSearchesByQuery() throws Exception { // SR-EQ-09
+        mockMvc.perform(get("/api/equipment")
+                        .param("query", "arduino")
+                        .with(httpBasic("TECHNICIAN-1", TECHNICIAN_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(equipmentService).search("arduino");
+    }
+
+    @Test
+    void listWithUnknownStatusReturns400() throws Exception { // SR-EQ-23
+        mockMvc.perform(get("/api/equipment")
+                        .param("status", "BROKEN")
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                .andExpect(status().isBadRequest());
 
         verifyNoInteractions(equipmentService);
     }
