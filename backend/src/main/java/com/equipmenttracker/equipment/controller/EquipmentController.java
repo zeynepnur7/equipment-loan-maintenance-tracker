@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
 import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
+import com.equipmenttracker.equipment.service.UpdateEquipmentRequest;
 
 @RestController
 @RequestMapping("/api/equipment")
@@ -57,5 +59,12 @@ public class EquipmentController {
                 ? equipmentService.search(query)
                 : equipmentService.filter(status, category);
         return equipment.stream().map(EquipmentResponse::from).toList();
+    }
+
+    @PutMapping("/{equipmentId}")
+    public EquipmentResponse update(
+            @PathVariable String equipmentId,
+            @RequestBody UpdateEquipmentRequest request) {
+        return EquipmentResponse.from(equipmentService.update(equipmentId, request));
     }
 }

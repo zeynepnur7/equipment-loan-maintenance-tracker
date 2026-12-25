@@ -75,6 +75,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/equipment")
                         .authenticated()
                         
+                        .requestMatchers(HttpMethod.PUT, "/api/equipment/*")
+                        .hasRole("LAB_MANAGER")
+
                         .requestMatchers(HttpMethod.GET, "/api/equipment/*")
                         .authenticated()
 
