@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.maintenance.MaintenanceRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -37,6 +38,9 @@ class LoanServiceTest {
 
     @Mock
     private WaitingRequestRepository waitingRequestRepository;
+
+    @Mock
+    private MaintenanceRepository maintenanceRepository;
 
     @Spy
     private Clock clock = Clock.systemDefaultZone();

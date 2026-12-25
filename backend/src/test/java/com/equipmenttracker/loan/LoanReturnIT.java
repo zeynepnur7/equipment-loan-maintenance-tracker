@@ -3,7 +3,13 @@ package com.equipmenttracker.loan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import com.equipmenttracker.maintenance.MaintenanceOrigin;
+import com.equipmenttracker.maintenance.MaintenanceRecord;
+import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.maintenance.MaintenanceStatus;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,13 +18,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import com.equipmenttracker.equipment.Equipment;
-import com.equipmenttracker.equipment.repository.EquipmentRepository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 class LoanReturnIT {
@@ -38,6 +45,12 @@ class LoanReturnIT {
     @Autowired
     private InMemoryUserCategoryGateway userCategoryGateway;
 
+    @Autowired
+    private MaintenanceRepository maintenanceRepository;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private final List<String> createdEquipmentIds = new ArrayList<>();
     private void createAvailableEquipment(String equipmentId) {
 
@@ -52,6 +65,12 @@ class LoanReturnIT {
 }
     @AfterEach
     void cleanUp() {
+        if (createdEquipmentIds.isEmpty()) {
+            return;
+        }
+        createdEquipmentIds.forEach(equipmentId ->
+                maintenanceRepository.deleteAll(
+                        maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(equipmentId)));
 
         loanRepository.deleteAll(
             loanRepository.findAll().stream()
@@ -60,6 +79,7 @@ class LoanReturnIT {
                     .toList());
 
         equipmentRepository.deleteAllById(createdEquipmentIds);
+        createdEquipmentIds.clear();
 }
     @Test
     void afterGoodReturnConfirmation_newLoanOnSameEquipmentSucceeds_andReturnedDoesNotCountTowardLimit() {
@@ -185,5 +205,133 @@ class LoanReturnIT {
         } finally {
             pool.shutdown();
         }
+    }
+
+    @Test
+    void damagedReturnFromReturnRequested_atomicallyPersistsReturnedLoanOpenMaintenanceAndEquipmentMaintenance() {
+        String borrowerId = "STUDENT-" + UUID.randomUUID();
+        String eqId = "EQ-" + UUID.randomUUID();
+        LocalDate dueDate = LocalDate.now().plusDays(3);
+
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        createAvailableEquipment(eqId);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
+        loanService.requestReturn(created.loanId(), borrowerId, "BORROWER");
+
+        LoanResponse returned = loanService.confirmReturn(
+                created.loanId(),
+                new ConfirmReturnRequest("DAMAGED", "Damaged probe"),
+                "LAB_MANAGER");
+
+        assertThat(returned.status()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(returned.returnCondition()).isEqualTo(ReturnCondition.DAMAGED);
+
+        Loan persistedLoan = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(persistedLoan.getStatus()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(persistedLoan.getReturnCondition()).isEqualTo(ReturnCondition.DAMAGED);
+        assertThat(persistedLoan.getReturnDate()).isNotNull();
+        assertThat(persistedLoan.getVersion()).isGreaterThan(0L);
+
+        TransactionTemplate readTx = new TransactionTemplate(transactionManager);
+        readTx.setReadOnly(true);
+        readTx.executeWithoutResult(status -> {
+            List<MaintenanceRecord> records =
+                    maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(eqId);
+            assertThat(records).hasSize(1);
+            MaintenanceRecord record = records.get(0);
+            assertThat(record.getStatus()).isEqualTo(MaintenanceStatus.OPEN);
+            assertThat(record.getOrigin()).isEqualTo(MaintenanceOrigin.DAMAGED_RETURN);
+            assertThat(record.getDescription()).isEqualTo("Damaged probe");
+            assertThat(record.getStartDate()).isNull();
+            assertThat(record.getCompletionDate()).isNull();
+            assertThat(record.getLoan()).isNotNull();
+            assertThat(record.getLoan().getLoanId()).isEqualTo(created.loanId());
+        });
+
+        Equipment persistedEquipment = equipmentRepository.findById(eqId).orElseThrow();
+        assertThat(persistedEquipment.getStatus()).isEqualTo(EquipmentStatus.MAINTENANCE);
+
+        assertThatThrownBy(() -> loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate)))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("EQUIPMENT_UNAVAILABLE");
+                });
+    }
+
+    @Test
+    void damagedReturnFromActiveDirectly_withoutDescription_persistsDefaultDescription() {
+        String borrowerId = "STUDENT-" + UUID.randomUUID();
+        String eqId = "EQ-" + UUID.randomUUID();
+        LocalDate dueDate = LocalDate.now().plusDays(3);
+
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        createAvailableEquipment(eqId);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
+
+        LoanResponse returned = loanService.confirmReturn(
+                created.loanId(),
+                new ConfirmReturnRequest("DAMAGED"),
+                "LAB_MANAGER");
+
+        assertThat(returned.status()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(returned.returnCondition()).isEqualTo(ReturnCondition.DAMAGED);
+
+        TransactionTemplate readTx = new TransactionTemplate(transactionManager);
+        readTx.setReadOnly(true);
+        readTx.executeWithoutResult(status -> {
+            List<MaintenanceRecord> records =
+                    maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(eqId);
+            assertThat(records).hasSize(1);
+            MaintenanceRecord record = records.get(0);
+            assertThat(record.getStatus()).isEqualTo(MaintenanceStatus.OPEN);
+            assertThat(record.getOrigin()).isEqualTo(MaintenanceOrigin.DAMAGED_RETURN);
+            assertThat(record.getDescription()).isNotBlank().contains(created.loanId());
+            assertThat(record.getLoan()).isNotNull();
+            assertThat(record.getLoan().getLoanId()).isEqualTo(created.loanId());
+        });
+
+        Equipment persistedEquipment = equipmentRepository.findById(eqId).orElseThrow();
+        assertThat(persistedEquipment.getStatus()).isEqualTo(EquipmentStatus.MAINTENANCE);
+    }
+
+    @Test
+    void damagedReturn_rollsBackAllChangesWhenEnclosingTransactionFails() {
+        String borrowerId = "STUDENT-" + UUID.randomUUID();
+        String eqId = "EQ-" + UUID.randomUUID();
+        LocalDate dueDate = LocalDate.now().plusDays(3);
+
+        userCategoryGateway.register(borrowerId, UserCategory.STUDENT);
+        createAvailableEquipment(eqId);
+
+        LoanResponse created = loanService.createLoan(
+                borrowerId, "BORROWER", new CreateLoanRequest(eqId, dueDate));
+
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        assertThatThrownBy(() -> tx.executeWithoutResult(status -> {
+            loanService.confirmReturn(
+                    created.loanId(),
+                    new ConfirmReturnRequest("DAMAGED", "Broken"),
+                    "LAB_MANAGER");
+            throw new IllegalStateException("Simulated failure");
+        }))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Simulated failure");
+
+        Loan persistedLoan = loanRepository.findById(created.loanId()).orElseThrow();
+        assertThat(persistedLoan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        assertThat(persistedLoan.getReturnDate()).isNull();
+        assertThat(persistedLoan.getReturnCondition()).isNull();
+
+        assertThat(maintenanceRepository.findByEquipmentIdOrderByCreatedAtDesc(eqId)).isEmpty();
+
+        Equipment persistedEquipment = equipmentRepository.findById(eqId).orElseThrow();
+        assertThat(persistedEquipment.getStatus()).isEqualTo(EquipmentStatus.LOANED);
     }
 }

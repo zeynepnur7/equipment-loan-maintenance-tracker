@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.maintenance.MaintenanceRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,6 +44,9 @@ class LoanLimitsTest {
     @Mock
     private WaitingRequestRepository waitingRequestRepository;
 
+    @Mock
+    private MaintenanceRepository maintenanceRepository;
+
     private LoanService loanService;
 
     @BeforeEach
@@ -52,7 +56,8 @@ class LoanLimitsTest {
                 equipmentGateway,
                 userCategoryGateway,
                 FIXED_CLOCK,
-                waitingRequestRepository);
+                waitingRequestRepository,
+                maintenanceRepository);
     }
 
     @Test

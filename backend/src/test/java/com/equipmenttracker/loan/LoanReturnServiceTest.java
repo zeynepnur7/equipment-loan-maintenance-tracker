@@ -9,14 +9,20 @@ import static org.mockito.Mockito.when;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.InvalidStatusTransitionException;
+import com.equipmenttracker.maintenance.MaintenanceOrigin;
+import com.equipmenttracker.maintenance.MaintenanceRecord;
+import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.maintenance.MaintenanceStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -40,6 +46,9 @@ class LoanReturnServiceTest {
     @Mock
     private WaitingRequestRepository waitingRequestRepository;
 
+    @Mock
+    private MaintenanceRepository maintenanceRepository;
+
     private LoanService loanService;
 
     @BeforeEach
@@ -49,7 +58,8 @@ class LoanReturnServiceTest {
                 equipmentGateway,
                 userCategoryGateway,
                 FIXED_CLOCK,
-                waitingRequestRepository);
+                waitingRequestRepository,
+                maintenanceRepository);
     }
 
     @Test
@@ -94,6 +104,7 @@ class LoanReturnServiceTest {
         assertThat(response.status()).isEqualTo(LoanStatus.RETURNED);
         assertThat(response.returnCondition()).isEqualTo(ReturnCondition.GOOD);
         assertThat(loan.getReturnDate()).isEqualTo(TODAY);
+        verify(maintenanceRepository, never()).saveAndFlush(any());
         verify(equipmentGateway).updateStatus("EQ-1", EquipmentStatus.AVAILABLE);
     }
 
@@ -109,6 +120,7 @@ class LoanReturnServiceTest {
 
         assertThat(response.status()).isEqualTo(LoanStatus.RETURNED);
         assertThat(response.returnCondition()).isEqualTo(ReturnCondition.GOOD);
+        verify(maintenanceRepository, never()).saveAndFlush(any());
         verify(equipmentGateway).updateStatus("EQ-1", EquipmentStatus.AVAILABLE);
     }
 
@@ -246,21 +258,166 @@ class LoanReturnServiceTest {
     }
 
     @Test
-    void confirmReturn_rejectsDamagedExplicitlyUntilLn08() {
+    void confirmReturn_damagedFromReturnRequested_marksReturnedCreatesOpenMaintenanceAndSetsEquipmentMaintenance() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        loan.markReturnRequested();
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1")).thenReturn(Optional.of(EquipmentStatus.LOANED));
+        when(maintenanceRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-1", EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)))
+                .thenReturn(false);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(maintenanceRepository.saveAndFlush(any(MaintenanceRecord.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        LoanResponse response = loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED"), "LAB_MANAGER");
+
+        assertThat(response.status()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(response.returnCondition()).isEqualTo(ReturnCondition.DAMAGED);
+        assertThat(loan.getReturnDate()).isEqualTo(TODAY);
+
+        ArgumentCaptor<MaintenanceRecord> captor = ArgumentCaptor.forClass(MaintenanceRecord.class);
+        verify(maintenanceRepository).saveAndFlush(captor.capture());
+        MaintenanceRecord record = captor.getValue();
+        assertThat(record.getEquipmentId()).isEqualTo("EQ-1");
+        assertThat(record.getStatus()).isEqualTo(MaintenanceStatus.OPEN);
+        assertThat(record.getOrigin()).isEqualTo(MaintenanceOrigin.DAMAGED_RETURN);
+        assertThat(record.getLoan()).isSameAs(loan);
+        assertThat(record.getStartDate()).isNull();
+        assertThat(record.getCompletionDate()).isNull();
+        assertThat(record.getDescription()).contains(loan.getLoanId());
+
+        verify(equipmentGateway).updateStatus("EQ-1", EquipmentStatus.MAINTENANCE);
+    }
+
+    @Test
+    void confirmReturn_damagedFromActiveDirectly_usesTrimmedCustomDescription() {
         Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
         when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1")).thenReturn(Optional.of(EquipmentStatus.LOANED));
+        when(maintenanceRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-1", EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)))
+                .thenReturn(false);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(maintenanceRepository.saveAndFlush(any(MaintenanceRecord.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        LoanResponse response = loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED", "  Cracked display  "), "LAB_MANAGER");
+
+        assertThat(response.status()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(response.returnCondition()).isEqualTo(ReturnCondition.DAMAGED);
+
+        ArgumentCaptor<MaintenanceRecord> captor = ArgumentCaptor.forClass(MaintenanceRecord.class);
+        verify(maintenanceRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getDescription()).isEqualTo("Cracked display");
+        verify(equipmentGateway).updateStatus("EQ-1", EquipmentStatus.MAINTENANCE);
+    }
+
+    @Test
+    void confirmReturn_damagedWithBlankDescription_usesDefaultDescription() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1")).thenReturn(Optional.of(EquipmentStatus.LOANED));
+        when(maintenanceRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-1", EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)))
+                .thenReturn(false);
+        when(loanRepository.saveAndFlush(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(maintenanceRepository.saveAndFlush(any(MaintenanceRecord.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED", "   "), "LAB_MANAGER");
+
+        ArgumentCaptor<MaintenanceRecord> captor = ArgumentCaptor.forClass(MaintenanceRecord.class);
+        verify(maintenanceRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getDescription()).isNotBlank().contains(loan.getLoanId());
+        verify(equipmentGateway).updateStatus("EQ-1", EquipmentStatus.MAINTENANCE);
+    }
+
+    @Test
+    void confirmReturn_damagedWhenEquipmentIsAvailable_rejectsWithInvalidEquipmentTransitionAndSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1"))
+                .thenReturn(Optional.of(EquipmentStatus.AVAILABLE));
 
         assertThatThrownBy(() -> loanService.confirmReturn(
                 "LN-1", new ConfirmReturnRequest("DAMAGED"), "LAB_MANAGER"))
                 .isInstanceOf(LoanException.class)
                 .satisfies(ex -> {
                     LoanException loanEx = (LoanException) ex;
-                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.NOT_IMPLEMENTED);
-                    assertThat(loanEx.getCode()).isEqualTo("DAMAGED_RETURN_NOT_IMPLEMENTED");
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("INVALID_EQUIPMENT_TRANSITION");
                 });
 
         assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
         verify(loanRepository, never()).saveAndFlush(any());
+        verify(maintenanceRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_damagedWhenEquipmentIsInMaintenance_rejectsWithInvalidStatusTransitionAndSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1"))
+                .thenReturn(Optional.of(EquipmentStatus.MAINTENANCE));
+
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED"), "LAB_MANAGER"))
+                .isInstanceOf(InvalidStatusTransitionException.class);
+
+        assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(maintenanceRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_damagedWhenOngoingMaintenanceExists_rejectsWith409AndSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1"))
+                .thenReturn(Optional.of(EquipmentStatus.LOANED));
+        when(maintenanceRepository.existsByEquipmentIdAndStatusIn(
+                "EQ-1", EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED"), "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(loanEx.getCode()).isEqualTo("ONGOING_MAINTENANCE_EXISTS");
+                });
+
+        assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(maintenanceRepository, never()).saveAndFlush(any());
+        verify(equipmentGateway, never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void confirmReturn_damagedWhenEquipmentNotFound_rejectsWith404AndSavesNothing() {
+        Loan loan = new Loan("EQ-1", "BORROWER-1", TODAY.minusDays(2), TODAY.plusDays(5));
+        when(loanRepository.findById("LN-1")).thenReturn(Optional.of(loan));
+        when(equipmentGateway.findStatusById("EQ-1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> loanService.confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED"), "LAB_MANAGER"))
+                .isInstanceOf(LoanException.class)
+                .satisfies(ex -> {
+                    LoanException loanEx = (LoanException) ex;
+                    assertThat(loanEx.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(loanEx.getCode()).isEqualTo("EQUIPMENT_NOT_FOUND");
+                });
+
+        assertThat(loan.getStatus()).isEqualTo(LoanStatus.ACTIVE);
+        verify(loanRepository, never()).saveAndFlush(any());
+        verify(maintenanceRepository, never()).saveAndFlush(any());
         verify(equipmentGateway, never()).updateStatus(any(), any());
     }
 

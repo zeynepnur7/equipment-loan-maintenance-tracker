@@ -137,6 +137,34 @@ class LoanControllerTest {
     }
 
     @Test
+    void confirmReturn_damagedWithDescription_returns200AndForwardsDescription() throws Exception {
+        LoanResponse returned = new LoanResponse(
+                "LN-1",
+                "EQ-1",
+                "BORROWER-1",
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 6, 8),
+                LoanStatus.RETURNED,
+                ReturnCondition.DAMAGED,
+                false);
+        when(loanService.confirmReturn(eq("LN-1"), any(ConfirmReturnRequest.class), eq("LAB_MANAGER")))
+                .thenReturn(returned);
+
+        mockMvc.perform(post("/api/loans/LN-1/return-confirm")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"condition": "DAMAGED", "description": "Broken probe"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RETURNED"))
+                .andExpect(jsonPath("$.returnCondition").value("DAMAGED"));
+
+        verify(loanService).confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED", "Broken probe"), "LAB_MANAGER");
+    }
+
+    @Test
     void loanException_isMappedToItsHttpStatusAndErrorCode() throws Exception {
         when(loanService.confirmReturn(eq("LN-1"), any(ConfirmReturnRequest.class), eq("LAB_MANAGER")))
                 .thenThrow(new LoanException(
