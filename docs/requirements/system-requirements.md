@@ -63,7 +63,7 @@ This document defines the functional system requirements for the Equipment Manag
 | ID | System Requirement |
 |---|---|
 | SR-EQ-24 | The system shall reject the creation or update of an equipment record if its Serial Number duplicates the Serial Number of another equipment record, when a Serial Number is provided. |
-| SR-EQ-25 | The system shall prevent the permanent deletion of equipment records that have maintenance history. |
+| SR-EQ-25 | The system shall allow permanent deletion of an equipment record only if its status is Available and it has no loan or maintenance history, and only by a Laboratory Manager. Any other deletion attempt shall be rejected and the record and its history shall be preserved. |
 | SR-EQ-26 | The system shall reject the creation or update of an equipment record if its category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02). |
 
 ## 7. General Rules

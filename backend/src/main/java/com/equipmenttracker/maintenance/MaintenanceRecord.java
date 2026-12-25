@@ -97,6 +97,21 @@ public class MaintenanceRecord {
         return record;
     }
 
+    public void closeAsRetired(LocalDateTime closedAt) {
+        if (closedAt == null) {
+            throw new IllegalArgumentException("Closing time is required");
+        }
+
+        if (status != MaintenanceStatus.OPEN
+                && status != MaintenanceStatus.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "Only an ongoing maintenance record can be closed as retired");
+        }
+
+        this.status = MaintenanceStatus.CLOSED_RETIRED;
+        this.completionDate = closedAt;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
