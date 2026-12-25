@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
+import com.equipmenttracker.equipment.service.EquipmentDeletionNotAllowedException;
 import com.equipmenttracker.equipment.service.EquipmentNotFoundException;
 import com.equipmenttracker.equipment.service.InvalidEquipmentException;
 import com.equipmenttracker.loan.LoanException;
@@ -44,7 +45,14 @@ public class EquipmentExceptionHandler {
         return ResponseEntity.status(ex.getStatus())
                 .body(new ErrorResponse(ex.getCode(), ex.getMessage()));
     }
-    
+
+    @ExceptionHandler(EquipmentDeletionNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleDeletionNotAllowed(
+            EquipmentDeletionNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("DELETION_NOT_ALLOWED", ex.getMessage()));
+    }
+
     public record ErrorResponse(String code, String message) {
     }
 }

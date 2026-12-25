@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,5 +79,13 @@ public class EquipmentController {
             @PathVariable String equipmentId,
             @RequestBody UpdateEquipmentRequest request) {
         return EquipmentResponse.from(equipmentService.update(equipmentId, request));
+    }
+    
+    @DeleteMapping("/{equipmentId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable String equipmentId,
+            Authentication authentication) {
+        deletionService.delete(equipmentId, AuthenticationRoles.getRole(authentication));
+        return ResponseEntity.noContent().build();
     }
 }
