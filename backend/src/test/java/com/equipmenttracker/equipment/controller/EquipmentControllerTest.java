@@ -4,12 +4,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.UUID;
 import java.util.List;
@@ -32,6 +34,7 @@ import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
 import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
+import com.equipmenttracker.equipment.service.UpdateEquipmentRequest;
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.security.DemoUserConfig;
 import com.equipmenttracker.security.SecurityConfig;
@@ -214,5 +217,67 @@ class EquipmentControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(equipmentService);
+    }
+
+    private static final String UPDATE_BODY = """
+            {"name":"Arduino Uno Kit v2","category":"Electronics",
+             "location":"Laboratory 3","description":"Updated","serialNumber":"SN-1"}
+            """;
+
+    private ResultActions updateAsManager() throws Exception {
+        return mockMvc.perform(put("/api/equipment/EQ-001")
+                .with(csrf())
+                .with(httpBasic("MANAGER-1", MANAGER_PASSWORD))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(UPDATE_BODY));
+    }
+
+    @Test
+    void managerUpdatesEquipment() throws Exception { // SR-EQ-13
+        when(equipmentService.update(eq("EQ-001"), any(UpdateEquipmentRequest.class)))
+                .thenReturn(new Equipment("EQ-001", "Arduino Uno Kit v2", "Electronics", "Laboratory 3"));
+
+        updateAsManager()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Arduino Uno Kit v2"))
+                .andExpect(jsonPath("$.location").value("Laboratory 3"));
+
+        verify(equipmentService).update(eq("EQ-001"), any(UpdateEquipmentRequest.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BORROWER-1", "TECHNICIAN-1"})
+    void borrowersAndTechniciansCannotUpdateEquipment(String username) throws Exception { // SR-EQ-21
+        String password = "BORROWER-1".equals(username) ? BORROWER_PASSWORD : TECHNICIAN_PASSWORD;
+
+        mockMvc.perform(put("/api/equipment/EQ-001")
+                        .with(csrf())
+                        .with(httpBasic(username, password))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(equipmentService);
+    }
+
+    @Test
+    void updateUnknownEquipmentReturns404() throws Exception {
+        when(equipmentService.update(eq("EQ-001"), any(UpdateEquipmentRequest.class)))
+                .thenThrow(new EquipmentNotFoundException("Equipment not found: EQ-001"));
+
+        updateAsManager()
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("EQUIPMENT_NOT_FOUND"));
+    }
+
+    @Test
+    void updateWithInvalidInputReturns400() throws Exception { // SR-EQ-15
+        when(equipmentService.update(eq("EQ-001"), any(UpdateEquipmentRequest.class)))
+                .thenThrow(new InvalidEquipmentException("Name is required"));
+
+        updateAsManager()
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_EQUIPMENT"));
     }
 }
