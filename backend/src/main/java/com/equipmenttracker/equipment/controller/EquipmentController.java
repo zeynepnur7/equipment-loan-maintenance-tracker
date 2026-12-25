@@ -20,6 +20,8 @@ import com.equipmenttracker.equipment.service.EquipmentDeletionService;
 import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
 import com.equipmenttracker.equipment.service.UpdateEquipmentRequest;
+import org.springframework.security.core.Authentication;
+import com.equipmenttracker.security.AuthenticationRoles;
 
 @RestController
 @RequestMapping("/api/equipment")
@@ -43,6 +45,16 @@ public class EquipmentController {
             @RequestBody CreateEquipmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(EquipmentResponse.from(equipmentService.create(request)));
+    }
+
+    @PostMapping("/{equipmentId}/retire")
+    public EquipmentResponse retire(
+            @PathVariable String equipmentId,
+            Authentication authentication) {
+        return EquipmentResponse.from(
+                retirementService.retire(
+                        equipmentId,
+                        AuthenticationRoles.getRole(authentication)));
     }
     
     @GetMapping("/{equipmentId}")

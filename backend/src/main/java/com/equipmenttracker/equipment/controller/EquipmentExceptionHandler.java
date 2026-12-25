@@ -5,9 +5,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.equipmenttracker.equipment.InvalidStatusTransitionException;
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
 import com.equipmenttracker.equipment.service.EquipmentNotFoundException;
 import com.equipmenttracker.equipment.service.InvalidEquipmentException;
+import com.equipmenttracker.loan.LoanException;
 
 @RestControllerAdvice(assignableTypes = EquipmentController.class)
 public class EquipmentExceptionHandler {
@@ -30,6 +32,19 @@ public class EquipmentExceptionHandler {
                 .body(new ErrorResponse("EQUIPMENT_NOT_FOUND", ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTransition(
+            InvalidStatusTransitionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("INVALID_EQUIPMENT_TRANSITION", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LoanException.class)
+    public ResponseEntity<ErrorResponse> handleLoanException(LoanException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ErrorResponse(ex.getCode(), ex.getMessage()));
+    }
+    
     public record ErrorResponse(String code, String message) {
     }
 }
