@@ -28,6 +28,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.service.CreateEquipmentRequest;
@@ -36,6 +38,8 @@ import com.equipmenttracker.equipment.service.EquipmentRetirementService;
 import com.equipmenttracker.equipment.service.EquipmentService;
 import com.equipmenttracker.equipment.service.UpdateEquipmentRequest;
 import com.equipmenttracker.equipment.EquipmentStatus;
+import com.equipmenttracker.equipment.InvalidStatusTransitionException;
+import com.equipmenttracker.loan.LoanException;
 import com.equipmenttracker.security.DemoUserConfig;
 import com.equipmenttracker.security.SecurityConfig;
 import com.equipmenttracker.equipment.service.DuplicateEquipmentException;
@@ -279,5 +283,61 @@ class EquipmentControllerTest {
         updateAsManager()
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_EQUIPMENT"));
+    }
+
+    private ResultActions retireAsManager() throws Exception {
+        return mockMvc.perform(post("/api/equipment/EQ-001/retire")
+                .with(csrf())
+                .with(httpBasic("MANAGER-1", MANAGER_PASSWORD)));
+    }
+
+    @Test
+    void managerRetiresEquipment() throws Exception { // SR-EQ-17
+        Equipment retired = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        ReflectionTestUtils.setField(retired, "status", EquipmentStatus.RETIRED);
+        when(retirementService.retire("EQ-001", "LAB_MANAGER")).thenReturn(retired);
+
+        retireAsManager()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipmentId").value("EQ-001"))
+                .andExpect(jsonPath("$.status").value("RETIRED"));
+
+        verify(retirementService).retire("EQ-001", "LAB_MANAGER");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BORROWER-1", "TECHNICIAN-1"})
+    void borrowersAndTechniciansCannotRetireEquipment(String username) throws Exception { // SR-EQ-21
+        String password = "BORROWER-1".equals(username) ? BORROWER_PASSWORD : TECHNICIAN_PASSWORD;
+
+        mockMvc.perform(post("/api/equipment/EQ-001/retire")
+                        .with(csrf())
+                        .with(httpBasic(username, password)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(retirementService);
+    }
+
+    @Test
+    void retireFromInvalidStatusReturns409() throws Exception { // SR-EQ-18
+        when(retirementService.retire("EQ-001", "LAB_MANAGER"))
+                .thenThrow(new InvalidStatusTransitionException(
+                        EquipmentStatus.LOANED, EquipmentStatus.RETIRED));
+
+        retireAsManager()
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_EQUIPMENT_TRANSITION"));
+    }
+
+    @Test
+    void retireWithActiveLoanReturns409() throws Exception { // SR-EQ-18, AC-EQ-14
+        when(retirementService.retire("EQ-001", "LAB_MANAGER"))
+                .thenThrow(new LoanException(HttpStatus.CONFLICT, "EQUIPMENT_HAS_ACTIVE_LOAN",
+                        "Equipment with an active loan cannot be retired."));
+
+        retireAsManager()
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EQUIPMENT_HAS_ACTIVE_LOAN"));
     }
 }
