@@ -380,4 +380,27 @@ class EquipmentControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DELETION_NOT_ALLOWED"));
     }
+
+    private static Equipment equipment(String id, String category, EquipmentStatus status) {
+        Equipment equipment = new Equipment(id, "Arduino " + id, category, "Laboratory 2");
+        ReflectionTestUtils.setField(equipment, "status", status);
+        return equipment;
+    }
+
+    @Test
+    void searchResultsAreNarrowedByStatusAndCategory() throws Exception { // SR-EQ-09, 10, 11
+        when(equipmentService.search("arduino")).thenReturn(List.of(
+                equipment("EQ-001", "Electronics", EquipmentStatus.AVAILABLE),
+                equipment("EQ-002", "Electronics", EquipmentStatus.LOANED),
+                equipment("EQ-003", "Furniture", EquipmentStatus.AVAILABLE)));
+
+        mockMvc.perform(get("/api/equipment")
+                        .param("query", "arduino")
+                        .param("status", "AVAILABLE")
+                        .param("category", "electronics")
+                        .with(httpBasic("BORROWER-1", BORROWER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].equipmentId").value("EQ-001"));
+    }
 }
