@@ -2,6 +2,9 @@ package com.equipmenttracker.loan;
 
 import com.equipmenttracker.equipment.EquipmentStatus;
 import com.equipmenttracker.equipment.EquipmentStatusTransitions;
+import com.equipmenttracker.maintenance.MaintenanceRecord;
+import com.equipmenttracker.maintenance.MaintenanceRepository;
+import com.equipmenttracker.maintenance.MaintenanceStatus;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumSet;
@@ -18,24 +21,29 @@ public class LoanService {
     private static final String ACTIVE_LOAN_INDEX = "uq_active_loan_per_equipment";
     private static final Set<LoanStatus> ACTIVE_LOAN_STATUSES =
             EnumSet.of(LoanStatus.ACTIVE, LoanStatus.RETURN_REQUESTED);
+    private static final Set<MaintenanceStatus> ONGOING_MAINTENANCE_STATUSES =
+            EnumSet.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS);
 
     private final LoanRepository loanRepository;
     private final EquipmentGateway equipmentGateway;
     private final UserCategoryGateway userCategoryGateway;
     private final Clock clock;
     private final WaitingRequestRepository waitingRequestRepository;
+    private final MaintenanceRepository maintenanceRepository;
 
     public LoanService(
             LoanRepository loanRepository,
             EquipmentGateway equipmentGateway,
             UserCategoryGateway userCategoryGateway,
             Clock clock,
-            WaitingRequestRepository waitingRequestRepository) {
+            WaitingRequestRepository waitingRequestRepository,
+            MaintenanceRepository maintenanceRepository) {
         this.loanRepository = loanRepository;
         this.equipmentGateway = equipmentGateway;
         this.userCategoryGateway = userCategoryGateway;
         this.clock = clock;
         this.waitingRequestRepository = waitingRequestRepository;
+        this.maintenanceRepository = maintenanceRepository;
     }
 
     @Transactional
@@ -216,32 +224,52 @@ public class LoanService {
                     "Loan is not open for return confirmation (current status: " + loan.getStatus() + ").");
         }
 
-        // Until LN-08 (D1) lands, reject DAMAGED explicitly rather than marking equipment AVAILABLE
-        if (condition == ReturnCondition.DAMAGED) {
-            throw new LoanException(
-                    HttpStatus.NOT_IMPLEMENTED,
-                    "DAMAGED_RETURN_NOT_IMPLEMENTED",
-                    "Damaged return processing (D1) is scheduled for LN-08; equipment status was not modified.");
-        }
-
         EquipmentStatus currentEquipmentStatus = equipmentGateway.findStatusById(loan.getEquipmentId())
                 .orElseThrow(() -> new LoanException(
                         HttpStatus.NOT_FOUND,
                         "EQUIPMENT_NOT_FOUND",
                         "Equipment not found: " + loan.getEquipmentId()));
-        EquipmentStatusTransitions.validate(currentEquipmentStatus, EquipmentStatus.AVAILABLE);
+
+        EquipmentStatus targetEquipmentStatus = condition == ReturnCondition.DAMAGED
+                ? EquipmentStatus.MAINTENANCE
+                : EquipmentStatus.AVAILABLE;
+
         if (currentEquipmentStatus != EquipmentStatus.LOANED) {
             throw new LoanException(
                     HttpStatus.CONFLICT,
                     "INVALID_EQUIPMENT_TRANSITION",
                     "Equipment must be LOANED to confirm return (current status: " + currentEquipmentStatus + ").");
         }
+        EquipmentStatusTransitions.validate(currentEquipmentStatus, targetEquipmentStatus);
+
+        if (condition == ReturnCondition.DAMAGED
+                && maintenanceRepository.existsByEquipmentIdAndStatusIn(
+                        loan.getEquipmentId(), ONGOING_MAINTENANCE_STATUSES)) {
+            throw new LoanException(
+                    HttpStatus.CONFLICT,
+                    "ONGOING_MAINTENANCE_EXISTS",
+                    "Equipment already has an ongoing maintenance record.");
+        }
 
         loan.markReturned(LocalDate.now(clock), condition);
         Loan saved = loanRepository.saveAndFlush(loan);
-        equipmentGateway.updateStatus(loan.getEquipmentId(), EquipmentStatus.AVAILABLE);
+
+        if (condition == ReturnCondition.DAMAGED) {
+            String description = resolveDamageDescription(request, saved.getLoanId());
+            MaintenanceRecord maintenanceRecord = MaintenanceRecord.fromDamagedReturn(saved, description);
+            maintenanceRepository.saveAndFlush(maintenanceRecord);
+        }
+
+        equipmentGateway.updateStatus(loan.getEquipmentId(), targetEquipmentStatus);
 
         return LoanResponse.from(saved);
+    }
+
+    private String resolveDamageDescription(ConfirmReturnRequest request, String loanId) {
+        if (request.description() != null && !request.description().isBlank()) {
+            return request.description().trim();
+        }
+        return "Damaged return confirmed for loan " + loanId;
     }
 
     private void validateLabManagerRole(String userRole) {

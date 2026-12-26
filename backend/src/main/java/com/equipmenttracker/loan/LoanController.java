@@ -47,7 +47,7 @@ public class LoanController {
     @PostMapping("/{loanId}/return-confirm")
     public ResponseEntity<LoanResponse> confirmReturn(
             @PathVariable String loanId,
-            @RequestBody ConfirmReturnRequest request,
+            @Valid @RequestBody ConfirmReturnRequest request,
             Authentication authentication) {
 
         return ResponseEntity.ok(
