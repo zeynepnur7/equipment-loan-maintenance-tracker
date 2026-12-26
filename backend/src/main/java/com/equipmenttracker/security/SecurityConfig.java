@@ -69,6 +69,24 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/waiting-requests")
                         .hasRole("BORROWER")
 
+                        .requestMatchers(HttpMethod.POST, "/api/equipment")
+                        .hasRole("LAB_MANAGER")
+
+                        .requestMatchers(HttpMethod.GET, "/api/equipment")
+                        .authenticated()
+                        
+                        .requestMatchers(HttpMethod.PUT, "/api/equipment/*")
+                        .hasRole("LAB_MANAGER")
+
+                        .requestMatchers(HttpMethod.POST, "/api/equipment/*/retire")
+                        .hasRole("LAB_MANAGER")
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/equipment/*")
+                        .hasRole("LAB_MANAGER")
+
+                        .requestMatchers(HttpMethod.GET, "/api/equipment/*")
+                        .authenticated()
+
                         .requestMatchers(HttpMethod.GET, "/api/csrf")
                         .authenticated()
 
