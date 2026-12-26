@@ -68,9 +68,17 @@ public class EquipmentController {
             @RequestParam(name = "query", required = false) String query,
             @RequestParam(name = "status", required = false) EquipmentStatus status,
             @RequestParam(name = "category", required = false) String category) {
-        List<Equipment> equipment = (query != null && !query.isBlank())
-                ? equipmentService.search(query)
-                : equipmentService.filter(status, category);
+        List<Equipment> equipment;
+        if (query != null && !query.isBlank()) {
+            String categoryTerm = (category == null || category.isBlank()) ? null : category.trim();
+            equipment = equipmentService.search(query).stream()
+                    .filter(item -> status == null || item.getStatus() == status)
+                    .filter(item -> categoryTerm == null
+                            || categoryTerm.equalsIgnoreCase(item.getCategory()))
+                    .toList();
+        } else {
+            equipment = equipmentService.filter(status, category);
+        }
         return equipment.stream().map(EquipmentResponse::from).toList();
     }
 
