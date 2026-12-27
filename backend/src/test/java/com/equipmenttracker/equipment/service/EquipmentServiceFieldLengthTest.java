@@ -73,9 +73,14 @@ class EquipmentServiceFieldLengthTest {
             "serialNumber,100"
     })
     void createAcceptsValuesWithExactlyTheMaximumLength(String field, int max) {
-        CreateEquipmentRequest request = requestWith(field, "x".repeat(max));
+        when(repository.save(any(Equipment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        String value = "x".repeat(max);
 
-        assertThatCode(() -> service.create(request)).doesNotThrowAnyException();
+        Equipment created = service.create(requestWith(field, value));
+
+        assertThat(fieldValue(created, field)).isEqualTo(value);
+        verify(repository).save(created);
     }
 
     @Test
@@ -112,5 +117,52 @@ class EquipmentServiceFieldLengthTest {
                 .hasMessageContaining(field);
 
         verify(repository, never()).save(any(Equipment.class));
+    }
+    
+    private static String fieldValue(Equipment equipment, String field) {
+        return switch (field) {
+            case "equipmentId" -> equipment.getEquipmentId();
+            case "name" -> equipment.getName();
+            case "category" -> equipment.getCategory();
+            case "location" -> equipment.getLocation();
+            case "serialNumber" -> equipment.getSerialNumber();
+            default -> throw new IllegalArgumentException(field);
+        };
+    }
+
+    @Test
+    void createRejectsDuplicateIdAfterTrimming() { // SR-EQ-05
+        when(repository.existsById("EQ-001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(requestWith("equipmentId", "  EQ-001  ")))
+                .isInstanceOf(DuplicateEquipmentException.class)
+                .hasMessageContaining("EQ-001");
+
+        verify(repository, never()).save(any(Equipment.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "name,255",
+            "category,100",
+            "location,255",
+            "serialNumber,100"
+    })
+    void updateAcceptsValuesWithExactlyTheMaximumLength(String field, int max) {
+        Equipment equipment = new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2");
+        when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(equipment));
+        when(repository.save(any(Equipment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        String value = "x".repeat(max);
+        UpdateEquipmentRequest request = new UpdateEquipmentRequest(
+                field.equals("name") ? value : "Arduino Uno Kit",
+                field.equals("category") ? value : "Electronics",
+                field.equals("location") ? value : "Laboratory 2",
+                "Starter kit",
+                field.equals("serialNumber") ? value : "SN-1");
+
+        Equipment updated = service.update("EQ-001", request);
+
+        assertThat(fieldValue(updated, field)).isEqualTo(value);
     }
 }
