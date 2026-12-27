@@ -21,3 +21,22 @@
 
 1. **Waiting-request cancellation / expiry (Known Limitation):** Waiting requests currently close only when the waiting borrower creates a loan (`BR-18` in `LoanService.createLoan`); there is no cancellation endpoint or TTL expiry in current scope, so a stale `OPEN` waiting request blocks renewal until fulfilled or addressed by a future scope decision.
 2. **Check-then-renew concurrency window (Intentional):** `LoanService.renewLoan` checks `existsByEquipmentIdAndBorrowerIdNotAndStatus(...)` within the transaction without taking a table/gap lock on `waiting_requests`. A waiting request created concurrently immediately after the check will not retroactively block an in-flight renewal; accepted as intentional.
+
+
+---
+
+## CHG-02 — Restrict Permanent Equipment Deletion to Available Equipment and Laboratory Managers
+
+| Field | Details |
+| :--- | :--- |
+| Request ID | `CHG-02` |
+| Date Logged | 2026-12-23 |
+| Requester | Member 4 (QA lead), raised in the review of PR `#51` and confirmed by Member 2 and Member 3 |
+| Reason | The original rule only blocked deletion of equipment with loan or maintenance history. Equipment in any other state without history (for example, Loaned or Maintenance) could still be deleted, and no role was required. Deletion should only fix incorrectly registered items and must be restricted to Laboratory Managers. |
+| Affected Requirements | `BR-EQ-03`, `SR-EQ-25`, `SR-EQ-21`, `AC-EQ-15` |
+| Affected Components & Tests | `EquipmentDeletionService.delete(...)`, `EquipmentController` (`DELETE /api/equipment/{id}`), `EquipmentDeletionServiceTest`, `EquipmentDeletionServiceIT`, `EquipmentControllerTest` |
+| Impact | Before: any non-retired equipment without maintenance or loan history could be deleted, with no role check. After: only Available equipment without loan or maintenance history can be deleted, and only by a Laboratory Manager. Equipment in Loaned or Maintenance status is rejected with `409 DELETION_NOT_ALLOWED`; other roles receive `403`. No database migration. Regression trail: `deleteRejectsEquipmentThatIsNotAvailable` (red `641020b`, green `36152f7`) and `deleteRejectsUsersWhoAreNotLabManagers` (red `fb38766`, green `c2163a8`); the existing deletion tests remain green. |
+| Decision | Accepted for implementation in `KAN-52` (PR `#51`) and enforced at the API in `KAN-73` (PR `#55`). |
+| Approval Record | Review comment by Member 4 on PR `#51` (2026-12-23); confirmed by Member 2 and Member 3 in the team chat. |
+| Implementation & Verification Status | Implemented and merged. `EquipmentDeletionServiceTest`, `EquipmentDeletionServiceIT` and `EquipmentControllerTest` pass in CI. |
+| `TDD-07` Note | Implemented test-first with separate red and green commits (`641020b`/`36152f7`, `fb38766`/`c2163a8`). |
