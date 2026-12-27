@@ -14,10 +14,14 @@ import org.mockito.Mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
+
+import java.util.Optional;
 
 /**
  * KAN-79: field lengths follow the database columns (SR-EQ-06); too-long values
@@ -83,5 +87,30 @@ class EquipmentServiceFieldLengthTest {
 
         assertThat(created.getEquipmentId()).isEqualTo("EQ-001");
         verify(repository).existsById("EQ-001");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "name,255",
+            "category,100",
+            "location,255",
+            "serialNumber,100"
+    })
+    void updateRejectsValuesLongerThanTheDatabaseColumn(String field, int max) { // SR-EQ-15
+        lenient().when(repository.findByIdForUpdate("EQ-001")).thenReturn(Optional.of(
+                new Equipment("EQ-001", "Arduino Uno Kit", "Electronics", "Laboratory 2")));
+        String tooLong = "x".repeat(max + 1);
+        UpdateEquipmentRequest request = new UpdateEquipmentRequest(
+                field.equals("name") ? tooLong : "Arduino Uno Kit",
+                field.equals("category") ? tooLong : "Electronics",
+                field.equals("location") ? tooLong : "Laboratory 2",
+                "Starter kit",
+                field.equals("serialNumber") ? tooLong : "SN-1");
+
+        assertThatThrownBy(() -> service.update("EQ-001", request))
+                .isInstanceOf(InvalidEquipmentException.class)
+                .hasMessageContaining(field);
+
+        verify(repository, never()).save(any(Equipment.class));
     }
 }
