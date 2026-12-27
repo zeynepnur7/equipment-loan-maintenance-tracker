@@ -14,6 +14,12 @@ import com.equipmenttracker.equipment.repository.EquipmentRepository;
 @Service
 public class EquipmentService {
 
+    private static final int MAX_ID_LENGTH = 64;
+    private static final int MAX_NAME_LENGTH = 255;
+    private static final int MAX_CATEGORY_LENGTH = 100;
+    private static final int MAX_LOCATION_LENGTH = 255;
+    private static final int MAX_SERIAL_NUMBER_LENGTH = 100;
+
     private final EquipmentRepository repository;
 
     public EquipmentService(EquipmentRepository repository) {
@@ -84,6 +90,11 @@ public class EquipmentService {
         requireText(request.name(), "name");
         requireText(request.category(), "category");
         requireText(request.location(), "location");
+        requireMaxLength(request.equipmentId(), "equipmentId", MAX_ID_LENGTH);
+        requireMaxLength(request.name(), "name", MAX_NAME_LENGTH);
+        requireMaxLength(request.category(), "category", MAX_CATEGORY_LENGTH);
+        requireMaxLength(request.location(), "location", MAX_LOCATION_LENGTH);
+        requireMaxLength(request.serialNumber(), "serialNumber", MAX_SERIAL_NUMBER_LENGTH);
 
         if (repository.existsById(request.equipmentId())) {
             throw new DuplicateEquipmentException(
@@ -108,6 +119,13 @@ public class EquipmentService {
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new InvalidEquipmentException("Required field is missing: " + field);
+        }
+    }
+    
+    private static void requireMaxLength(String value, String field, int max) {
+        if (value != null && value.length() > max) {
+            throw new InvalidEquipmentException(
+                    "Value is too long for field " + field + " (maximum " + max + " characters)");
         }
     }
     private static String normalizeBlankToNull(String value) {
