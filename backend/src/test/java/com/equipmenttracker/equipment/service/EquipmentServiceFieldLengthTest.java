@@ -2,15 +2,21 @@ package com.equipmenttracker.equipment.service;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.equipmenttracker.equipment.Equipment;
 import com.equipmenttracker.equipment.repository.EquipmentRepository;
 
 /**
@@ -66,5 +72,16 @@ class EquipmentServiceFieldLengthTest {
         CreateEquipmentRequest request = requestWith(field, "x".repeat(max));
 
         assertThatCode(() -> service.create(request)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void createTrimsTheEquipmentIdBeforeCheckingAndSaving() { // SR-EQ-05, SR-EQ-06
+        when(repository.save(any(Equipment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Equipment created = service.create(requestWith("equipmentId", "  EQ-001  "));
+
+        assertThat(created.getEquipmentId()).isEqualTo("EQ-001");
+        verify(repository).existsById("EQ-001");
     }
 }
