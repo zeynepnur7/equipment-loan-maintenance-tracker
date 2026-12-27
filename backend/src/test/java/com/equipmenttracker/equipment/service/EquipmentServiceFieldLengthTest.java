@@ -1,0 +1,70 @@
+package com.equipmenttracker.equipment.service;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
+
+/**
+ * KAN-79: field lengths follow the database columns (SR-EQ-06); too-long values
+ * are rejected with InvalidEquipmentException (HTTP 400), not a database error.
+ */
+@ExtendWith(MockitoExtension.class)
+class EquipmentServiceFieldLengthTest {
+
+    @Mock
+    private EquipmentRepository repository;
+
+    @InjectMocks
+    private EquipmentService service;
+
+    private static CreateEquipmentRequest requestWith(String field, String value) {
+        return new CreateEquipmentRequest(
+                field.equals("equipmentId") ? value : "EQ-001",
+                field.equals("name") ? value : "Arduino Uno Kit",
+                field.equals("category") ? value : "Electronics",
+                field.equals("location") ? value : "Laboratory 2",
+                "Starter kit",
+                field.equals("serialNumber") ? value : "SN-1");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "equipmentId,64",
+            "name,255",
+            "category,100",
+            "location,255",
+            "serialNumber,100"
+    })
+    void createRejectsValuesLongerThanTheDatabaseColumn(String field, int max) {
+        CreateEquipmentRequest request = requestWith(field, "x".repeat(max + 1));
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(InvalidEquipmentException.class)
+                .hasMessageContaining(field);
+
+        verifyNoInteractions(repository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "equipmentId,64",
+            "name,255",
+            "category,100",
+            "location,255",
+            "serialNumber,100"
+    })
+    void createAcceptsValuesWithExactlyTheMaximumLength(String field, int max) {
+        CreateEquipmentRequest request = requestWith(field, "x".repeat(max));
+
+        assertThatCode(() -> service.create(request)).doesNotThrowAnyException();
+    }
+}
