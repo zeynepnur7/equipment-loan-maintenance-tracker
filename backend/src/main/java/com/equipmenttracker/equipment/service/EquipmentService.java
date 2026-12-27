@@ -85,20 +85,23 @@ public class EquipmentService {
         return saveHandlingUniqueViolation(equipment);
     }
 
-    public Equipment create(CreateEquipmentRequest request) {
+      public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
         requireText(request.category(), "category");
         requireText(request.location(), "location");
-        requireMaxLength(request.equipmentId(), "equipmentId", MAX_ID_LENGTH);
+
+        String equipmentId = request.equipmentId().trim();
+
+        requireMaxLength(equipmentId, "equipmentId", MAX_ID_LENGTH);
         requireMaxLength(request.name(), "name", MAX_NAME_LENGTH);
         requireMaxLength(request.category(), "category", MAX_CATEGORY_LENGTH);
         requireMaxLength(request.location(), "location", MAX_LOCATION_LENGTH);
         requireMaxLength(request.serialNumber(), "serialNumber", MAX_SERIAL_NUMBER_LENGTH);
 
-        if (repository.existsById(request.equipmentId())) {
+        if (repository.existsById(equipmentId)) {
             throw new DuplicateEquipmentException(
-                "Equipment ID already exists: " + request.equipmentId());
+                    "Equipment ID already exists: " + equipmentId);
         }
 
         String serialNumber = normalizeBlankToNull(request.serialNumber());
@@ -107,13 +110,12 @@ public class EquipmentService {
                     "Serial number already exists: " + serialNumber);
         }
 
-
         Equipment equipment = new Equipment(
-                request.equipmentId(), request.name(), request.category(), request.location());
+                equipmentId, request.name(), request.category(), request.location());
         equipment.setDescription(request.description());
         equipment.setSerialNumber(serialNumber);
-        
-            return saveHandlingUniqueViolation(equipment);
+
+        return saveHandlingUniqueViolation(equipment);
     }
 
     private static void requireText(String value, String field) {
