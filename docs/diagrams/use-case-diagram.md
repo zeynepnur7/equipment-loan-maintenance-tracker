@@ -60,7 +60,7 @@ flowchart LR
 
 | ID | Use Case | Actor | User Requirements | System Requirements |
 |---|---|---|---|---|
-| UC-01 | View equipment and availability | Borrower, Manager, Technician | UR-EQ-01, UR-EQ-02, UR-EQ-03, UR-EQ-05, UR-EQ-12 |
+| UC-01 | View equipment and availability | Borrower, Manager, Technician | UR-EQ-01, UR-EQ-02, UR-EQ-03, UR-EQ-05, UR-EQ-12 | SR-EQ-07 to SR-EQ-12 |
 | UC-02 | Borrow equipment | Borrower | UR-LN-01, UR-LN-06 | SR-LN-01 to SR-LN-05 |
 | UC-03 | View own loans | Borrower | UR-LN-03 | SR-LN-06 |
 | UC-04 | View borrowing limit and due date | Borrower | UR-LN-02 | SR-LN-04, SR-LN-05 |
