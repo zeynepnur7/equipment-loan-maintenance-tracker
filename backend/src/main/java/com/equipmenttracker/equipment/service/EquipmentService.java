@@ -69,6 +69,11 @@ public class EquipmentService {
         requireText(request.category(), "category");
         requireText(request.location(), "location");
 
+        requireMaxLength(request.name(), "name", MAX_NAME_LENGTH);
+        requireMaxLength(request.category(), "category", MAX_CATEGORY_LENGTH);
+        requireMaxLength(request.location(), "location", MAX_LOCATION_LENGTH);
+        requireMaxLength(request.serialNumber(), "serialNumber", MAX_SERIAL_NUMBER_LENGTH);
+
         String serialNumber = normalizeBlankToNull(request.serialNumber());
         if (serialNumber != null
                 && repository.existsBySerialNumberAndEquipmentIdNot(serialNumber, equipmentId)) {
