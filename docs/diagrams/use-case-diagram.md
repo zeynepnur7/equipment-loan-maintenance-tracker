@@ -71,9 +71,9 @@ flowchart LR
 | UC-09 | Retire equipment (from Available or Maintenance, D3) | Manager | UR-EQ-07, UR-EQ-08 | SR-EQ-17, SR-EQ-18, SR-EQ-27, SR-EQ-28 |
 | UC-10 | Confirm return and condition (Good or Damaged, D1) | Manager | UR-LN-05 | SR-LN-08 to SR-LN-11, SR-EQ-29 |
 | UC-11 | View all active loans | Manager | UR-LN-04 | SR-LN-07 |
-| UC-12 | View overdue loans | Manager | UR-OD-01, UR-OD-02 | Pending (KAN-20) |
+| UC-12 | View overdue loans | Manager | UR-OD-01, UR-OD-02 | SR-OD-01 to SR-OD-11 |
 | UC-13 | View equipment and maintenance records, including equipment assigned for maintenance and its details | Manager, Technician | UR-EQ-10, UR-EQ-11, UR-MT-01, UR-MT-06, UR-MT-07 | SR-EQ-07, SR-EQ-08; maintenance system requirements pending (KAN-20) |
-| UC-14 | Create manual maintenance record (equipment Available) | Technician | UR-MT-02 | SR-EQ-21; maintenance system requirements pending (KAN-20) |
+| UC-14 | Create manual maintenance record (equipment Available) | Technician | UR-MT-02 | SR-EQ-21, SR-MT-01, SR-MT-02, SR-MT-03, SR-MT-05, SR-MT-18, SR-MT-19, SR-MT-20, SR-MT-22 |
 | UC-15 | Update maintenance record, including starting maintenance (Open to InProgress) | Technician | UR-MT-03, UR-MT-04 | SR-EQ-21; maintenance system requirements pending (KAN-20) |
 | UC-16 | Confirm equipment ready for use (D2) | Technician | UR-MT-05 | SR-EQ-30 |
 

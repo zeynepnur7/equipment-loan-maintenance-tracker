@@ -40,3 +40,25 @@
 | Approval Record | Review comment by Member 4 on PR `#51` (2026-12-23); confirmed by Member 2 and Member 3 in the team chat. |
 | Implementation & Verification Status | Implemented and merged. `EquipmentDeletionServiceTest`, `EquipmentDeletionServiceIT` and `EquipmentControllerTest` pass in CI. |
 | `TDD-07` Note | Implemented test-first with separate red and green commits (`641020b`/`36152f7`, `fb38766`/`c2163a8`). |
+
+---
+
+## CHG-03 — Equipment ID Entered by the Manager and Free-Text Equipment Categories
+
+| Field | Details |
+| :--- | :--- |
+| Request ID | `CHG-03` |
+| Date Logged | 2026-12-27 |
+| Requester | Member 1 (Equipment lead), raised as open decisions `OD-EQ-01` and `OD-EQ-02` and confirmed in the team chat |
+| Reason | `SR-EQ-26` required the category to be in an approved list, but no list was ever approved and the implementation accepted any non-blank text, so the requirement and the behavior disagreed. The Equipment ID generation method was also undecided. |
+| Affected Requirements | `SR-EQ-03`, `SR-EQ-26`, `BR-EQ-01`, `BR-EQ-04`, `AC-EQ-17` |
+| Affected Components & Tests | `EquipmentService.create(...)` and `update(...)` (length validation and ID trimming, `KAN-79`), `EquipmentServiceFieldLengthTest`, `EquipmentApiValidationTest` |
+| Impact | Before: `SR-EQ-26` rejected categories outside an approved list that did not exist. After: the category is free text (required, at most 100 characters), and the Equipment ID is entered by the Laboratory Manager (trimmed, at most 64 characters, unique). Values longer than the database columns are rejected with `400 INVALID_EQUIPMENT` instead of a database error. No database migration. |
+| Decision | Option A (free-text category, manager-entered ID), accepted by the team on 2026-12-27. |
+| Approval Record | Team chat on 2026-12-27; review comments on PR `#61`. |
+| Implementation & Verification Status | Implemented and verified in `KAN-79` (PR `#61`); documentation updated in `KAN-78`. |
+| `TDD-07` Note | The validation was implemented test-first with separate red and green commits in `KAN-79`. |
+
+### Known Limitations & Intentional Design Notes
+
+1. **Free-text categories (Known Limitation):** Inconsistent spelling and typos are not detected. The category filter ignores case but does not correct typos.
