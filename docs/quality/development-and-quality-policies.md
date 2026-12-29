@@ -93,8 +93,8 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 
 | Policy | Required evidence | Status |
 |---|---|---|
-| DEV-01 | Independent PR approval | Policy documented; repository enforcement confirmation pending |
-| DEV-02 | CI pipeline and required merge checks | CI execution verified; path coverage and merge enforcement remain open |
+| DEV-01 | Independent PR approval | Mandatory approval observed on PR #67; historical review evidence pending |
+| DEV-02 | CI pipeline and required merge checks | Required backend check observed on PR #67; trigger correction pending integration |
 | DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | PASS (97.24%); expanded scope confirmation pending |
 | DEV-04 | Automated secret scanning and repository data review | Secret scan passed; integration into main and complete data review pending |
 
@@ -188,3 +188,23 @@ The initial automated scan passed on the feature branch.
 Integration into main and comprehensive synthetic-data review remain
 pending. A successful secret scan does not guarantee the absence of
 all possible credentials or sensitive personal data.
+
+### Branch Protection and CI Trigger Update
+
+PR #67 demonstrates that at least one approving review from a
+reviewer with write access is required before merging into main.
+The merge button was blocked while approval was pending.
+
+The Build and Test Backend status check is also explicitly required.
+The original path filters caused the required check to remain pending
+for changes outside the backend paths.
+
+Both path filters were removed in PR #67 so that Backend CI runs
+on all branch pushes and pull requests targeting main, including
+documentation-only changes. Existing build, test and deployment
+steps remain unchanged.
+
+Evidence: [PR #67](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/67).
+
+Full repository settings inspection, historical review evidence,
+failed-run evidence and post-merge verification remain outstanding.
