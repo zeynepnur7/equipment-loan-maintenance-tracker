@@ -7,8 +7,8 @@ This document defines the functional system requirements for the Equipment Manag
 | ID | System Requirement |
 |---|---|
 | SR-EQ-01 | The system shall allow authorized Laboratory Managers to create new equipment records. |
-| SR-EQ-02 | The system shall require a name, category, and location when creating an equipment record. |
-| SR-EQ-03 | The system shall ensure that each equipment record has a unique Equipment ID. The generation method (system-generated or manually entered) is pending team decision (OD-EQ-01). |
+| SR-EQ-02 | The system shall require an equipment ID, a name, a category, and a location when creating an equipment record. |
+| SR-EQ-03 | The system shall ensure that each equipment record has a unique Equipment ID. The Equipment ID is entered by the Laboratory Manager when the record is created (decision OD-EQ-01). The system shall trim the ID, reject a blank ID or an ID longer than 64 characters, and reject duplicates. |
 | SR-EQ-04 | The system shall assign the default status Available to newly created equipment records. |
 | SR-EQ-05 | The system shall reject the creation of an equipment record if its Equipment ID already exists. |
 | SR-EQ-06 | The system shall reject equipment records with missing or invalid required fields. |
@@ -64,7 +64,7 @@ This document defines the functional system requirements for the Equipment Manag
 |---|---|
 | SR-EQ-24 | The system shall reject the creation or update of an equipment record if its Serial Number duplicates the Serial Number of another equipment record, when a Serial Number is provided. |
 | SR-EQ-25 | The system shall allow permanent deletion of an equipment record only if its status is Available and it has no loan or maintenance history, and only by a Laboratory Manager. Any other deletion attempt shall be rejected and the record and its history shall be preserved. |
-| SR-EQ-26 | The system shall reject the creation or update of an equipment record if its category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02). |
+| SR-EQ-26 | The system shall require a non-blank equipment category of at most 100 characters when an equipment record is created or updated. The category is free text and there is no fixed category list (decision OD-EQ-02, change CHG-03). |
 
 ## 7. General Rules
 

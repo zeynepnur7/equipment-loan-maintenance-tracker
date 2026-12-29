@@ -7,7 +7,7 @@ This document defines the attributes required to represent equipment items in th
 
 | Attribute | Data Type | Required | Description |
 |---|---|---|---|
-| equipmentId | String | Yes | Unique identifier of the equipment item. Generation method (system-generated or manually entered) is pending team decision (OD-EQ-01) |
+| equipmentId | String | Yes | Unique identifier of the equipment item, entered by the Laboratory Manager when the record is created (decision OD-EQ-01). Trimmed, at most 64 characters |
 | name | String | Yes | Name of the equipment |
 | category | String | Yes | Category of the equipment |
 | description | String | No | Additional information about the equipment |
@@ -30,9 +30,9 @@ Each equipment item must have one of the following statuses:
 
 ## 3. Equipment Categories
 
-**Status: PENDING TEAM APPROVAL (OD-EQ-02).** The project plan does not define an equipment category list. Student and Staff are borrower categories, not equipment categories.
+**Status: DECIDED (OD-EQ-02, change CHG-03).** The category is free text (required, at most 100 characters) and there is no fixed list. Student and Staff are borrower categories, not equipment categories.
 
-Proposed list (not approved):
+Suggested examples (not enforced by the system):
 
 | Category | Description |
 |---|---|

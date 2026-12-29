@@ -76,7 +76,7 @@ classDiagram
     Equipment "1" --> "0..*" MaintenanceRecord : has
     Loan "0..1" --> "0..1" MaintenanceRecord : triggers on Damaged return (D1)
 ```
-**Note:** Equipment attributes follow `docs/requirements/equipment-attributes.md` and MaintenanceRecord attributes follow `docs/requirements/maintenance-attributes.md`. The Equipment ID generation method and the equipment category list are pending team decisions (OD-EQ-01, OD-EQ-02).
+**Note:** Equipment attributes follow `docs/requirements/equipment-attributes.md` and MaintenanceRecord attributes follow `docs/requirements/maintenance-attributes.md`. The Equipment ID is entered by the Laboratory Manager and the equipment category is free text (team decisions OD-EQ-01 and OD-EQ-02, see CHG-03).
 
 ## 2. Equipment Lifecycle State Diagram
 
