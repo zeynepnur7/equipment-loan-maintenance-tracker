@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -28,8 +28,17 @@ class MaintenanceLifecycleServiceTest {
     @Mock
     private EquipmentGateway gateway;
 
-    @InjectMocks
     private MaintenanceService service;
+
+    private final java.time.Clock clock = java.time.Clock.fixed(
+            java.time.Instant.parse("2026-12-29T10:00:00Z"),
+            java.time.ZoneOffset.UTC);
+
+    @BeforeEach
+    void configureService() {
+        service = new MaintenanceService(
+                repository, gateway, clock);
+    }
 
     private final MaintenanceRecord record =
             new MaintenanceRecord("EQ-001", "Inspection required");
@@ -60,7 +69,7 @@ class MaintenanceLifecycleServiceTest {
                 "TECHNICIAN-1", "TECHNICIAN");
 
         assertEquals(MaintenanceStatus.IN_PROGRESS, result.getStatus());
-        assertNotNull(result.getStartDate());
+        assertEquals(LocalDateTime.now(clock), result.getStartDate());
         assertEquals("TECHNICIAN-1", result.getTechnicianId());
 
         verify(repository).saveAndFlush(record);
@@ -69,7 +78,7 @@ class MaintenanceLifecycleServiceTest {
 
     @Test
     void shouldUpdateMaintenance() {
-        record.start(LocalDateTime.now().minusHours(1), "TECHNICIAN-1");
+        record.start(LocalDateTime.now(clock).minusHours(1), "TECHNICIAN-1");
         mockRecordLookup();
         mockSave();
 
@@ -86,7 +95,7 @@ class MaintenanceLifecycleServiceTest {
 
     @Test
     void shouldCompleteMaintenanceAndReleaseEquipment() {
-        record.start(LocalDateTime.now().minusHours(1), "TECHNICIAN-1");
+        record.start(LocalDateTime.now(clock).minusHours(1), "TECHNICIAN-1");
         mockRecordLookup();
         mockSave();
 
@@ -94,7 +103,7 @@ class MaintenanceLifecycleServiceTest {
                 record.getMaintenanceId(), "TECHNICIAN");
 
         assertEquals(MaintenanceStatus.COMPLETED, result.getStatus());
-        assertNotNull(result.getCompletionDate());
+        assertEquals(LocalDateTime.now(clock), result.getCompletionDate());
 
         verify(repository).saveAndFlush(record);
         verify(gateway).updateStatus("EQ-001", EquipmentStatus.AVAILABLE);
@@ -172,7 +181,7 @@ class MaintenanceLifecycleServiceTest {
 
     @Test
     void shouldRejectInvalidDescription() {
-        record.start(LocalDateTime.now().minusHours(1), "TECHNICIAN-1");
+        record.start(LocalDateTime.now(clock).minusHours(1), "TECHNICIAN-1");
         mockRecordLookup();
 
         assertThrows(LoanException.class,

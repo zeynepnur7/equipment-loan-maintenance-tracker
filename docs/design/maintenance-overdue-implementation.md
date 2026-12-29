@@ -48,23 +48,23 @@ Overdue loans are derived dynamically from the current date.
 
 ## 5. Verification Results
 
-Verification date: 2026-12-26
+Verification date: 2026-12-29
 
 | Metric | Result |
 |---|---:|
-| Surefire tests | 299 passed |
-| Failsafe tests | 85 passed |
-| Total tests | 384 passed |
+| Surefire tests | 363 passed |
+| Failsafe tests | 121 passed |
+| Total tests | 484 passed |
 | Failures | 0 |
 | Errors | 0 |
 | Skipped | 0 |
 
-Coverage measured before the final two concurrency tests:
+Final JaCoCo coverage after review follow-ups:
 
 | Scope | Line Coverage | Branch Coverage |
 |---|---:|---:|
-| Maintenance and Overdue | 94.96% | 84.62% |
-| Entire Backend | 95.06% | 91.20% |
+| Maintenance and Overdue | 95.02% | 85.90% |
+| Entire Backend | 95.65% | 91.07% |
 
 The 80% line coverage target was satisfied.
 
@@ -74,6 +74,8 @@ The 80% line coverage target was satisfied.
 - MaintenanceLifecycleServiceTest
 - MaintenanceLifecycleIT
 - MaintenanceApiIT
+- MaintenanceRollbackIT
+- DamagedReturnMaintenanceIT
 - MaintenanceRecordTest
 - MaintenanceRepositoryIT
 - MaintenanceServiceTest
@@ -88,11 +90,24 @@ overdue date boundaries, return confirmation, transaction rollback,
 concurrent maintenance requests, concurrent loan and maintenance
 requests, concurrent completion, and completion versus retirement.
 
-## 7. Limitations and Pending Verification
+## 7. Review Follow-ups
+
+- Resolved the merge conflict while preserving all AI-use log entries.
+- Moved lifecycle DTO mapping inside transactional service methods.
+- Verified damaged-return DTO mapping with open-in-view disabled.
+- Verified D2 rollback through 10 direct gateway failure injections.
+- Verified the SC-01 / AT-01 workflow at service integration level:
+  damaged return, maintenance, borrowing rejection, readiness confirmation,
+  and successful subsequent borrowing.
+- Reused the shared Clock bean and added deterministic timestamp assertions.
+- Added API validation limits: equipment ID (64 characters),
+  description (1000 characters), and optional notes (1000 characters).
+- Completed full Maven clean verify with 484 passing tests.
+
+## 8. Limitations and Pending Verification
 
 - Borrower information is limited to borrower ID because a persistent
   user profile entity is not currently available.
-- Transaction rollback was verified using simulated transaction failure.
-  Direct gateway failure injection was not performed.
-- Integration with LN-08 remains pending.
-- Independent pull request review and CI verification remain pending.
+- LN-08 integration and direct D2 rollback verification are complete.
+- Full UI-level acceptance verification remains outside this test scope.
+- Final CI verification and merge of PR #57 remain pending.

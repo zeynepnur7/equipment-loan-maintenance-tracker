@@ -232,4 +232,46 @@ class MaintenanceApiIT {
                 .with(csrf()))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldRejectOversizedDescription() throws Exception {
+        mvc.perform(post("/api/maintenance")
+                .with(user("TECHNICIAN-1").roles("TECHNICIAN"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"equipmentId":"%s","description":"%s"}
+                        """.formatted(equipmentId, "A".repeat(1001))))
+                .andExpect(status().isBadRequest());
+
+        assertTrue(repository
+                .findByEquipmentIdOrderByCreatedAtDesc(equipmentId)
+                .isEmpty());
+
+        assertEquals(EquipmentStatus.AVAILABLE,
+                equipmentRepository.findById(equipmentId)
+                        .orElseThrow().getStatus());
+    }
+
+    @Test
+    void shouldRejectOversizedNotesWithoutChangingRecord() throws Exception {
+        String id = createRecord();
+        service.startMaintenance(id, "TECHNICIAN-1", "TECHNICIAN");
+
+        mvc.perform(put("/api/maintenance/{id}", id)
+                .with(user("TECHNICIAN-1").roles("TECHNICIAN"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"description":"Changed","notes":"%s"}
+                        """.formatted("A".repeat(1001))))
+                .andExpect(status().isBadRequest());
+
+        MaintenanceRecord persisted = repository.findById(id).orElseThrow();
+
+        assertEquals("Inspection required", persisted.getDescription());
+        assertNull(persisted.getNotes());
+        assertEquals(MaintenanceStatus.IN_PROGRESS, persisted.getStatus());
+    }
+
 }

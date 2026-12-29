@@ -1,6 +1,9 @@
 package com.equipmenttracker.maintenance;
 
 import com.equipmenttracker.security.AuthenticationRoles;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,7 +33,7 @@ public class MaintenanceController {
 
     @PostMapping
     public ResponseEntity<MaintenanceResponse> create(
-            @RequestBody CreateRequest request,
+            @Valid @RequestBody CreateRequest request,
             Authentication authentication) {
 
         MaintenanceRecord record = service.createManualMaintenance(
@@ -47,25 +50,23 @@ public class MaintenanceController {
             @PathVariable String id,
             Authentication authentication) {
 
-        return MaintenanceResponse.from(
-                service.startMaintenance(
+        return service.startMaintenanceResponse(
                         id,
                         authentication.getName(),
-                        AuthenticationRoles.getRole(authentication)));
+                        AuthenticationRoles.getRole(authentication));
     }
 
     @PutMapping("/{id}")
     public MaintenanceResponse update(
             @PathVariable String id,
-            @RequestBody UpdateRequest request,
+            @Valid @RequestBody UpdateRequest request,
             Authentication authentication) {
 
-        return MaintenanceResponse.from(
-                service.updateMaintenance(
+        return service.updateMaintenanceResponse(
                         id,
                         request.description(),
                         request.notes(),
-                        AuthenticationRoles.getRole(authentication)));
+                        AuthenticationRoles.getRole(authentication));
     }
 
     @PostMapping("/{id}/complete")
@@ -73,17 +74,16 @@ public class MaintenanceController {
             @PathVariable String id,
             Authentication authentication) {
 
-        return MaintenanceResponse.from(
-                service.completeMaintenance(
+        return service.completeMaintenanceResponse(
                         id,
-                        AuthenticationRoles.getRole(authentication)));
+                        AuthenticationRoles.getRole(authentication));
     }
 
     public record CreateRequest(
-            String equipmentId,
-            String description) {}
+            @NotBlank @Size(max = 64) String equipmentId,
+            @NotBlank @Size(max = 1000) String description) {}
 
     public record UpdateRequest(
-            String description,
-            String notes) {}
+            @NotBlank @Size(max = 1000) String description,
+            @Size(max = 1000) String notes) {}
 }

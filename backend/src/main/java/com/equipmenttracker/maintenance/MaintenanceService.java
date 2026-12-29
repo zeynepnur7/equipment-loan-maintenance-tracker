@@ -17,12 +17,15 @@ public class MaintenanceService {
 
     private final MaintenanceRepository maintenanceRepository;
     private final EquipmentGateway equipmentGateway;
+    private final java.time.Clock clock;
 
     public MaintenanceService(
             MaintenanceRepository maintenanceRepository,
-            EquipmentGateway equipmentGateway) {
+            EquipmentGateway equipmentGateway,
+            java.time.Clock clock) {
         this.maintenanceRepository = maintenanceRepository;
         this.equipmentGateway = equipmentGateway;
+        this.clock = clock;
     }
 
     @Transactional
@@ -102,7 +105,7 @@ if (maintenanceRepository.existsByEquipmentIdAndStatusIn(
         MaintenanceRecord record = loadForUpdate(maintenanceId);
 
         try {
-            record.start(java.time.LocalDateTime.now(), technicianId);
+            record.start(java.time.LocalDateTime.now(clock), technicianId);
         } catch (IllegalStateException ex) {
             throw invalidTransition(ex);
         } catch (IllegalArgumentException ex) {
@@ -141,12 +144,10 @@ if (maintenanceRepository.existsByEquipmentIdAndStatusIn(
         requireTechnician(userRole);
         MaintenanceRecord record = loadForUpdate(maintenanceId);
 
-        EquipmentStatusTransitions.validate(
-                EquipmentStatus.MAINTENANCE,
-                EquipmentStatus.AVAILABLE);
+
 
         try {
-            record.complete(java.time.LocalDateTime.now());
+            record.complete(java.time.LocalDateTime.now(clock));
         } catch (IllegalStateException ex) {
             throw invalidTransition(ex);
         } catch (IllegalArgumentException ex) {
@@ -251,6 +252,29 @@ if (maintenanceRepository.existsByEquipmentIdAndStatusIn(
         return records.stream()
                 .map(MaintenanceResponse::from)
                 .toList();
+    }
+
+
+    @Transactional
+    public MaintenanceResponse startMaintenanceResponse(
+            String maintenanceId, String technicianId, String userRole) {
+        return MaintenanceResponse.from(
+                startMaintenance(maintenanceId, technicianId, userRole));
+    }
+
+    @Transactional
+    public MaintenanceResponse updateMaintenanceResponse(
+            String maintenanceId, String description,
+            String notes, String userRole) {
+        return MaintenanceResponse.from(
+                updateMaintenance(maintenanceId, description, notes, userRole));
+    }
+
+    @Transactional
+    public MaintenanceResponse completeMaintenanceResponse(
+            String maintenanceId, String userRole) {
+        return MaintenanceResponse.from(
+                completeMaintenance(maintenanceId, userRole));
     }
 
 }
