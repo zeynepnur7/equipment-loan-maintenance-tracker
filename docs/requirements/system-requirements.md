@@ -7,7 +7,7 @@ This document defines the functional system requirements for the Equipment Manag
 | ID | System Requirement |
 |---|---|
 | SR-EQ-01 | The system shall allow authorized Laboratory Managers to create new equipment records. |
-| SR-EQ-02 | The system shall require a name, category, and location when creating an equipment record. |
+| SR-EQ-02 | The system shall require an equipment ID, a name, a category, and a location when creating an equipment record. |
 | SR-EQ-03 | The system shall ensure that each equipment record has a unique Equipment ID. The Equipment ID is entered by the Laboratory Manager when the record is created (decision OD-EQ-01). The system shall trim the ID, reject a blank ID or an ID longer than 64 characters, and reject duplicates. |
 | SR-EQ-04 | The system shall assign the default status Available to newly created equipment records. |
 | SR-EQ-05 | The system shall reject the creation of an equipment record if its Equipment ID already exists. |

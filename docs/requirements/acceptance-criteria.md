@@ -7,7 +7,7 @@ This document defines testable acceptance criteria for the Equipment Management 
 ### AC-EQ-01: Add Equipment Successfully
 **Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04, BR-EQ-01
 
-- **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
+- **Given:** An authorized Laboratory Manager provides all required equipment information (equipment ID, name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
 - **Then:** The system creates the equipment record with a unique Equipment ID and assigns it the Available status. (The Equipment ID is entered by the Laboratory Manager, decision OD-EQ-01.)
 
