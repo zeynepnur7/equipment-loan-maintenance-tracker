@@ -72,9 +72,9 @@ flowchart LR
 | UC-10 | Confirm return and condition (Good or Damaged, D1) | Manager | UR-LN-05 | SR-LN-08 to SR-LN-11, SR-EQ-29 |
 | UC-11 | View all active loans | Manager | UR-LN-04 | SR-LN-07 |
 | UC-12 | View overdue loans | Manager | UR-OD-01, UR-OD-02 | SR-OD-01 to SR-OD-11 |
-| UC-13 | View equipment and maintenance records, including equipment assigned for maintenance and its details | Manager, Technician | UR-EQ-10, UR-EQ-11, UR-MT-01, UR-MT-06, UR-MT-07 | SR-EQ-07, SR-EQ-08; maintenance system requirements pending (KAN-20) |
+| UC-13 | View equipment and maintenance records, including equipment assigned for maintenance and its details | Manager, Technician | UR-EQ-10, UR-EQ-11, UR-MT-01, UR-MT-06, UR-MT-07 | SR-EQ-07, SR-EQ-08, SR-MT-06, SR-MT-07, SR-MT-08, SR-MT-20 |
 | UC-14 | Create manual maintenance record (equipment Available) | Technician | UR-MT-02 | SR-EQ-21, SR-MT-01, SR-MT-02, SR-MT-03, SR-MT-05, SR-MT-18, SR-MT-19, SR-MT-20, SR-MT-22 |
-| UC-15 | Update maintenance record, including starting maintenance (Open to InProgress) | Technician | UR-MT-03, UR-MT-04 | SR-EQ-21; maintenance system requirements pending (KAN-20) |
+| UC-15 | Update maintenance record, including starting maintenance (Open to InProgress) | Technician | UR-MT-03, UR-MT-04 | SR-EQ-21, SR-MT-09, SR-MT-10, SR-MT-12, SR-MT-18, SR-MT-19, SR-MT-20, SR-MT-21 |
 | UC-16 | Confirm equipment ready for use (D2) | Technician | UR-MT-05 | SR-EQ-30 |
 
 ## 3. Notes
@@ -82,7 +82,7 @@ flowchart LR
 - The diagram shows which actor can start which use case. It does not replace the authorization matrix or the acceptance criteria.
 - UC-10 includes the D1 behavior: on a Damaged return the system automatically closes the loan, creates an Open maintenance record (origin Damaged Return) and sets the equipment to Maintenance in one atomic transaction. The Manager does not create the maintenance record manually, so it is not a separate use case.
 - UC-16 includes the D2 behavior: the system automatically completes the maintenance record and sets the equipment to Available in one atomic transaction.
-- Rows marked "Pending" in the System Requirements column will be updated when the Maintenance and Overdue system requirements are merged (KAN-20).
+- Rows marked "Pending" in the User Requirements column (UC-05, UC-06 and UC-07) have no matching UR-LN requirement yet; their system requirements are listed.
 - The equipment lifecycle is shown in the Equipment Lifecycle State Diagram in `docs/requirements/loan-diagrams.md`.
 - Equipment-specific details are defined in `docs/requirements/` (UR-EQ, SR-EQ, AC-EQ).
 - UC-15 includes starting maintenance: the Technician moves a maintenance record from Open to InProgress (recording the start date) and updates it until readiness is confirmed in UC-16. This changes the maintenance record status only; the equipment status changes only through D1, D2 or D3.
