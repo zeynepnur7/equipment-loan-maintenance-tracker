@@ -128,7 +128,7 @@ public class EquipmentService {
             throw new InvalidEquipmentException("Required field is missing: " + field);
         }
     }
-    
+
     private static void requireMaxLength(String value, String field, int max) {
         if (value != null && value.length() > max) {
             throw new InvalidEquipmentException(
