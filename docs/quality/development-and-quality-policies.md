@@ -93,8 +93,8 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 
 | Policy | Required evidence | Status |
 |---|---|---|
-| DEV-01 | Independent PR approval | Mandatory approval observed on PR #67; historical review evidence pending |
-| DEV-02 | CI pipeline and required merge checks | Required backend check observed on PR #67; trigger correction pending integration |
+| DEV-01 | Independent PR approval | Enforced from 2026-12-29; historical exceptions documented |
+| DEV-02 | CI pipeline and required merge checks | Required check enforced; trigger correction passed on PR #67; integration pending |
 | DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | PASS (97.24%); expanded scope confirmation pending |
 | DEV-04 | Automated secret scanning and repository data review | Secret scan passed; integration into main and complete data review pending |
 
@@ -108,10 +108,17 @@ Evidence must reflect the actual repository configuration and test results. A po
 
 ### DEV-01 - Pull Request Review
 
-Independent review remains a documented team requirement.
-Repository branch protection settings could not be inspected by the
-Integration and Quality Lead because administrative access is restricted.
-Repository-owner confirmation and review-history verification remain pending.
+The repository owner confirmed that no branch protection ruleset
+was active before 2026-12-29. Before that date, peer review was
+followed through team agreement rather than automated enforcement.
+
+Earlier direct pushes are acknowledged as historical exceptions,
+including the retroactive PR #7.
+
+On 2026-12-29, the repository owner activated the Protect main
+ruleset, requiring pull requests and at least one approving review.
+Enforcement was demonstrated by the blocked merge on PR #67
+while independent approval was pending.
 
 ### DEV-02 - Continuous Integration
 
@@ -127,9 +134,10 @@ Backend CI #163 successfully verified main revision `256994f`.
 Evidence: [Backend CI #163](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52545452222).
 
 The existing backend workflow performs packaging and deployment only
-after a successful build and test step. Its path filters exclude
-documentation-only changes. Failed-check merge enforcement and
-historical failed-run evidence remain to be verified.
+after a successful build and test step. At the CI #163 baseline, path filters excluded
+documentation-only changes. Required-check enforcement was
+subsequently confirmed on PR #67. Historical failed-run evidence
+remains pending.
 
 ### DEV-03 - Integrated Coverage Measurement
 
@@ -191,20 +199,34 @@ all possible credentials or sensitive personal data.
 
 ### Branch Protection and CI Trigger Update
 
-PR #67 demonstrates that at least one approving review from a
-reviewer with write access is required before merging into main.
-The merge button was blocked while approval was pending.
+The repository owner activated the Protect main ruleset on
+2026-12-29.
 
-The Build and Test Backend status check is also explicitly required.
-The original path filters caused the required check to remain pending
-for changes outside the backend paths.
+Verified configuration:
 
-Both path filters were removed in PR #67 so that Backend CI runs
-on all branch pushes and pull requests targeting main, including
-documentation-only changes. Existing build, test and deployment
-steps remain unchanged.
+- Enforcement status: Active.
+- Target branch: main.
+- Pull request required before merging.
+- At least one approving review required.
+- Build and Test Backend status check required.
+- Force pushes blocked.
+- Branch deletion restricted.
+- Bypass list empty.
 
-Evidence: [PR #67](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/67).
+Evidence: repository-owner settings screenshot and
+[PR #67](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/67).
 
-Full repository settings inspection, historical review evidence,
-failed-run evidence and post-merge verification remain outstanding.
+PR #67 demonstrated both approval enforcement and the required
+backend status check. Initially, the existing backend path filters
+left the required check pending.
+
+Both path filters were removed without changing the build, test
+or deployment steps. Backend CI now runs on all branch pushes
+and pull requests targeting main in the proposed workflow.
+
+Following the correction, revision `12f6600` completed all four
+CI checks successfully. Integration into main remains pending.
+
+Historical review compliance and failed-run evidence remain
+separate verification items. The new ruleset does not establish
+retroactive enforcement before 2026-12-29.
