@@ -14,6 +14,12 @@ import com.equipmenttracker.equipment.repository.EquipmentRepository;
 @Service
 public class EquipmentService {
 
+    private static final int MAX_ID_LENGTH = 64;
+    private static final int MAX_NAME_LENGTH = 255;
+    private static final int MAX_CATEGORY_LENGTH = 100;
+    private static final int MAX_LOCATION_LENGTH = 255;
+    private static final int MAX_SERIAL_NUMBER_LENGTH = 100;
+
     private final EquipmentRepository repository;
 
     public EquipmentService(EquipmentRepository repository) {
@@ -63,6 +69,11 @@ public class EquipmentService {
         requireText(request.category(), "category");
         requireText(request.location(), "location");
 
+        requireMaxLength(request.name(), "name", MAX_NAME_LENGTH);
+        requireMaxLength(request.category(), "category", MAX_CATEGORY_LENGTH);
+        requireMaxLength(request.location(), "location", MAX_LOCATION_LENGTH);
+        requireMaxLength(request.serialNumber(), "serialNumber", MAX_SERIAL_NUMBER_LENGTH);
+
         String serialNumber = normalizeBlankToNull(request.serialNumber());
         if (serialNumber != null
                 && repository.existsBySerialNumberAndEquipmentIdNot(serialNumber, equipmentId)) {
@@ -79,15 +90,23 @@ public class EquipmentService {
         return saveHandlingUniqueViolation(equipment);
     }
 
-    public Equipment create(CreateEquipmentRequest request) {
+      public Equipment create(CreateEquipmentRequest request) {
         requireText(request.equipmentId(), "equipmentId");
         requireText(request.name(), "name");
         requireText(request.category(), "category");
         requireText(request.location(), "location");
 
-        if (repository.existsById(request.equipmentId())) {
+        String equipmentId = request.equipmentId().trim();
+
+        requireMaxLength(equipmentId, "equipmentId", MAX_ID_LENGTH);
+        requireMaxLength(request.name(), "name", MAX_NAME_LENGTH);
+        requireMaxLength(request.category(), "category", MAX_CATEGORY_LENGTH);
+        requireMaxLength(request.location(), "location", MAX_LOCATION_LENGTH);
+        requireMaxLength(request.serialNumber(), "serialNumber", MAX_SERIAL_NUMBER_LENGTH);
+
+        if (repository.existsById(equipmentId)) {
             throw new DuplicateEquipmentException(
-                "Equipment ID already exists: " + request.equipmentId());
+                    "Equipment ID already exists: " + equipmentId);
         }
 
         String serialNumber = normalizeBlankToNull(request.serialNumber());
@@ -96,18 +115,24 @@ public class EquipmentService {
                     "Serial number already exists: " + serialNumber);
         }
 
-
         Equipment equipment = new Equipment(
-                request.equipmentId(), request.name(), request.category(), request.location());
+                equipmentId, request.name(), request.category(), request.location());
         equipment.setDescription(request.description());
         equipment.setSerialNumber(serialNumber);
-        
-            return saveHandlingUniqueViolation(equipment);
+
+        return saveHandlingUniqueViolation(equipment);
     }
 
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new InvalidEquipmentException("Required field is missing: " + field);
+        }
+    }
+
+    private static void requireMaxLength(String value, String field, int max) {
+        if (value != null && value.length() > max) {
+            throw new InvalidEquipmentException(
+                    "Value is too long for field " + field + " (maximum " + max + " characters)");
         }
     }
     private static String normalizeBlankToNull(String value) {

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.equipmenttracker.maintenance.MaintenanceRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -40,6 +41,9 @@ class LoanRenewalServiceTest {
     @Mock
     private WaitingRequestRepository waitingRequestRepository;
 
+    @Mock
+    private MaintenanceRepository maintenanceRepository;
+
     private LoanService loanService;
 
     @BeforeEach
@@ -49,7 +53,8 @@ class LoanRenewalServiceTest {
                 equipmentGateway,
                 userCategoryGateway,
                 FIXED_CLOCK,
-                waitingRequestRepository);
+                waitingRequestRepository,
+                maintenanceRepository);
     }
 
     @Test

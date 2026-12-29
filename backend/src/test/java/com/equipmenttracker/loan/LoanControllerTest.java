@@ -3,6 +3,7 @@ package com.equipmenttracker.loan;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -134,6 +135,49 @@ class LoanControllerTest {
                 .andExpect(jsonPath("$.returnCondition").value("GOOD"));
 
         verify(loanService).confirmReturn("LN-1", new ConfirmReturnRequest("GOOD"), "LAB_MANAGER");
+    }
+
+    @Test
+    void confirmReturn_damagedWithDescription_returns200AndForwardsDescription() throws Exception {
+        LoanResponse returned = new LoanResponse(
+                "LN-1",
+                "EQ-1",
+                "BORROWER-1",
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 6, 8),
+                LoanStatus.RETURNED,
+                ReturnCondition.DAMAGED,
+                false);
+        when(loanService.confirmReturn(eq("LN-1"), any(ConfirmReturnRequest.class), eq("LAB_MANAGER")))
+                .thenReturn(returned);
+
+        mockMvc.perform(post("/api/loans/LN-1/return-confirm")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"condition": "DAMAGED", "description": "Broken probe"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RETURNED"))
+                .andExpect(jsonPath("$.returnCondition").value("DAMAGED"));
+
+        verify(loanService).confirmReturn(
+                "LN-1", new ConfirmReturnRequest("DAMAGED", "Broken probe"), "LAB_MANAGER");
+    }
+
+    @Test
+    void confirmReturn_rejectsOverlongDescriptionWith400() throws Exception {
+        String overlongDescription = "a".repeat(1001);
+
+        mockMvc.perform(post("/api/loans/LN-1/return-confirm")
+                        .principal(authentication("MANAGER-1", "LAB_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"condition": "DAMAGED", "description": "%s"}
+                                """.formatted(overlongDescription)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(loanService);
     }
 
     @Test
