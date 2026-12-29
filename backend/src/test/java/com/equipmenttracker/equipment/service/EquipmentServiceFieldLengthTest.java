@@ -118,7 +118,7 @@ class EquipmentServiceFieldLengthTest {
 
         verify(repository, never()).save(any(Equipment.class));
     }
-    
+
     private static String fieldValue(Equipment equipment, String field) {
         return switch (field) {
             case "equipmentId" -> equipment.getEquipmentId();

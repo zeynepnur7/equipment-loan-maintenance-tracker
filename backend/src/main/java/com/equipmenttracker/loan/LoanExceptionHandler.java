@@ -8,7 +8,8 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = {LoanController.class, WaitingRequestController.class})
+@RestControllerAdvice(assignableTypes = {LoanController.class, WaitingRequestController.class, OverdueController.class,
+        com.equipmenttracker.maintenance.MaintenanceController.class})
 public class LoanExceptionHandler {
 
     @ExceptionHandler(LoanException.class)

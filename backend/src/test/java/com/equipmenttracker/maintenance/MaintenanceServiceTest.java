@@ -7,7 +7,7 @@ import com.equipmenttracker.loan.LoanException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,8 +34,17 @@ class MaintenanceServiceTest {
     @Mock
     private EquipmentGateway equipmentGateway;
 
-    @InjectMocks
     private MaintenanceService maintenanceService;
+
+    private final java.time.Clock clock = java.time.Clock.fixed(
+            java.time.Instant.parse("2026-12-29T10:00:00Z"),
+            java.time.ZoneOffset.UTC);
+
+    @BeforeEach
+    void configureService() {
+        maintenanceService = new MaintenanceService(
+                maintenanceRepository, equipmentGateway, clock);
+    }
 
     @Test
     void shouldCreateManualMaintenanceForAvailableEquipment() {

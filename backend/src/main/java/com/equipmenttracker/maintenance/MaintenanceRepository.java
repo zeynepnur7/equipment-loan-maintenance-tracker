@@ -21,4 +21,10 @@ public interface MaintenanceRepository
      Optional<MaintenanceRecord> findByEquipmentIdAndStatusIn(
             String equipmentId,
             Collection<MaintenanceStatus> statuses);
+
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT m.equipmentId FROM MaintenanceRecord m WHERE m.maintenanceId = :id")
+    java.util.Optional<String> findEquipmentIdByMaintenanceId(
+            @org.springframework.data.repository.query.Param("id") String id);
+
 }

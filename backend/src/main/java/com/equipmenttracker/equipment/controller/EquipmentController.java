@@ -57,7 +57,7 @@ public class EquipmentController {
                         equipmentId,
                         AuthenticationRoles.getRole(authentication)));
     }
-    
+
     @GetMapping("/{equipmentId}")
     public EquipmentResponse getById(@PathVariable String equipmentId) {
         return EquipmentResponse.from(equipmentService.getById(equipmentId));
@@ -88,7 +88,7 @@ public class EquipmentController {
             @RequestBody UpdateEquipmentRequest request) {
         return EquipmentResponse.from(equipmentService.update(equipmentId, request));
     }
-    
+
     @DeleteMapping("/{equipmentId}")
     public ResponseEntity<Void> delete(
             @PathVariable String equipmentId,

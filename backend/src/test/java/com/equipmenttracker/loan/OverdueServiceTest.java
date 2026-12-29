@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import com.equipmenttracker.equipment.repository.EquipmentRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,6 +31,9 @@ class OverdueServiceTest {
     @Mock
     private LoanRepository loanRepository;
 
+    @Mock
+    private EquipmentRepository equipmentRepository;
+
     private OverdueService overdueService;
 
     private static final LocalDate TODAY =
@@ -47,7 +51,7 @@ class OverdueServiceTest {
                 ZoneOffset.UTC);
 
         overdueService = new OverdueService(
-                loanRepository, clock);
+                loanRepository, clock, equipmentRepository);
     }
 
     @Test
