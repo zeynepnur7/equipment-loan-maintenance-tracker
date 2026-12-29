@@ -4,7 +4,7 @@
 **Task:** Task 7 — Development and Quality Policies  
 **Owner:** Fatma Alsaghir — Integration and Quality Lead  
 **Status:** In Progress  
-**Last Updated:** 2026-12-08
+**Last Updated:** 2026-12-29
 
 ## 1. Purpose
 
@@ -93,13 +93,98 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 
 | Policy | Required evidence | Status |
 |---|---|---|
-| DEV-01 | Independent PR approval | Pending verification |
-| DEV-02 | CI pipeline and required merge checks | CI implemented; merge protection pending verification |
-| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | Target met (94.64%); scope confirmation pending |
-| DEV-04 | Secret-handling and synthetic-data review | Pending |
+| DEV-01 | Independent PR approval | Policy documented; repository enforcement confirmation pending |
+| DEV-02 | CI pipeline and required merge checks | CI execution verified; path coverage and merge enforcement remain open |
+| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | PASS (97.24%); expanded scope confirmation pending |
+| DEV-04 | Automated secret scanning and repository data review | Secret scan passed; integration into main and complete data review pending |
 
 ## 5. Update Policy
 
 This document must be updated when repository settings, CI configuration, coverage requirements, or security practices change.
 
 Evidence must reflect the actual repository configuration and test results. A policy must not be marked as verified until its required evidence is available.
+
+## 6. Integrated Verification - 2026-12-29
+
+### DEV-01 - Pull Request Review
+
+Independent review remains a documented team requirement.
+Repository branch protection settings could not be inspected by the
+Integration and Quality Lead because administrative access is restricted.
+Repository-owner confirmation and review-history verification remain pending.
+
+### DEV-02 - Continuous Integration
+
+Backend CI #163 successfully verified main revision `256994f`.
+
+- Surefire: 363 tests passed.
+- Failsafe: 121 integration tests passed.
+- Total: 484 tests passed.
+- Failures, errors and skipped tests: 0.
+- Backend packaging and Docker image creation succeeded.
+- Deployment and health/database smoke tests succeeded.
+
+Evidence: [Backend CI #163](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52545452222).
+
+The existing backend workflow performs packaging and deployment only
+after a successful build and test step. Its path filters exclude
+documentation-only changes. Failed-check merge enforcement and
+historical failed-run evidence remain to be verified.
+
+### DEV-03 - Integrated Coverage Measurement
+
+Source: JaCoCo XML and Maven test reports from Backend CI #163.
+
+| Metric | Covered / Total | Coverage |
+|---|---:|---:|
+| Required core line coverage | - | 80% |
+| Original seven-class core scope | 423 / 435 | 97.24% |
+| Expanded twelve-class core scope | 597 / 625 | 95.52% |
+| Overall backend line coverage | 902 / 943 | 95.65% |
+| Overall instruction coverage | 3616 / 3775 | 95.79% |
+| Overall branch coverage | 255 / 280 | 91.07% |
+
+The original seven-class scope is retained for comparison with the
+previous 94.64% measurement.
+
+The expanded measurement additionally includes EquipmentDeletionService,
+EquipmentRetirementService, WaitingRequest, WaitingRequestService and
+MaintenanceService. Formal confirmation of this expanded scope remains
+pending.
+
+Result: PASS against the 80% core line coverage threshold.
+
+Evidence artifact: `backend-test-and-coverage-reports` from Backend CI #163.
+The artifact has a 14-day retention period and should be retained as
+project verification evidence.
+
+### DEV-04 - Automated Secret Scanning
+
+A dedicated GitHub Actions workflow was implemented in
+`.github/workflows/secret-scan.yml` using Gitleaks v8.30.1.
+
+The workflow uses a digest-pinned scanner image, read-only repository
+mounting, restricted permissions and redacted output. It checks pushes
+and pull requests targeting main without backend path restrictions.
+
+Initial verification:
+
+| Metric | Result |
+|---|---|
+| Workflow | Secret Scan #1 |
+| Revision | c7067ae |
+| Git history | 249 commits scanned |
+| Historical data scanned | 2,205,494 bytes |
+| Current repository data scanned | 724,295 bytes |
+| Detected secrets | 0 |
+| Result | PASS |
+
+Evidence: [Secret Scan #1](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52565966664).
+
+The repository ignores `.env` files, and no actual `.env` file was
+identified in the tracked file listing or reachable main history.
+
+The initial automated scan passed on the feature branch.
+Integration into main and comprehensive synthetic-data review remain
+pending. A successful secret scan does not guarantee the absence of
+all possible credentials or sensitive personal data.
