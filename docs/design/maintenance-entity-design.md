@@ -249,3 +249,61 @@ Spring service-layer transaction management is proposed for these operations.
 - Database constraints and transaction handling must protect against concurrent requests.
 - The database migration strategy must be coordinated with the team.
 - Implementation and automated verification will be performed in subsequent development tasks.
+
+## 5. Final Implementation Decisions
+
+Verified against main revision b088788 on 2026-12-30.
+
+The preceding sections preserve the original MT-02 design.
+The final implementation includes the following decisions:
+
+| Design Area | Final Implementation |
+|---|---|
+| Maintenance identifier | System-generated UUID stored as String |
+| Equipment reference | Scalar equipmentId stored as VARCHAR(64) |
+| Loan relationship | Nullable, unique OneToOne association with LAZY fetching |
+| Technician reference | Scalar technicianId obtained from the authenticated user |
+| Database table | maintenance_records |
+| Enum persistence | EnumType.STRING |
+| Lifecycle timestamps | LocalDateTime with shared Clock in start and completion operations |
+| Audit timestamps | JPA PrePersist and PreUpdate callbacks |
+| Concurrency control | Pessimistic equipment locking and partial unique index |
+| Transaction management | Spring service-layer transactions |
+
+### 5.1. Database Integrity
+
+Flyway V2 implements the maintenance table, loan foreign key,
+origin consistency checks, status and date constraints, and
+the partial unique index for ongoing maintenance records.
+
+Equipment and technician references are scalar identifiers
+rather than JPA entity associations. The current schema does
+not enforce foreign keys for these two references.
+
+Equipment existence is validated through application workflows.
+Technician identity and permissions are managed through the
+authentication and authorization layer.
+
+The database enforces completion-date ordering relative to
+startDate and audit-date ordering. Not all timestamp constraints
+proposed in the original design are enforced independently
+by the database.
+
+### 5.2. Integration and History Preservation
+
+Manual maintenance creation and readiness confirmation use
+transactional equipment status updates.
+
+Damaged-return integration is handled through the Loan module
+(D1), while retirement and maintenance closure are handled
+through the Equipment module (D3).
+
+Maintenance history is preserved through application-level
+deletion restrictions and the existing loan foreign key.
+
+### 5.3. Remaining Limitations
+
+- Equipment and technician foreign keys are not implemented.
+- Persistent user profiles are outside the current implementation.
+- Full UI-level acceptance verification is outside the backend
+  verification scope.

@@ -110,4 +110,34 @@ requests, concurrent completion, and completion versus retirement.
   user profile entity is not currently available.
 - LN-08 integration and direct D2 rollback verification are complete.
 - Full UI-level acceptance verification remains outside this test scope.
-- Final CI verification and merge of PR #57 remain pending.
+- PR #57 was merged into main at revision `256994f`.
+- PR #64 completed the UC-13 and UC-15 requirement mappings
+  and was merged at revision `08ee6cf`.
+- Backend CI #163 verified the integrated revision `256994f`.
+
+## 9. Final Delivery Status
+
+All Member 3 implementation tasks (MT-01 through MT-08)
+and their Jira subtasks have been completed.
+
+| Delivery Evidence | Result |
+|---|---|
+| Assigned Jira issues | 25/25 Done |
+| Maintenance and Overdue PR #57 | Merged |
+| Use case mapping PR #64 | Merged |
+| Integrated regression | 484/484 passed |
+| D2 controlled rollback experiments | 10/10 passed |
+| MaintenanceService line coverage | 87.10% |
+| DEV-03 line coverage target | Satisfied for MaintenanceService |
+
+The integrated regression result represents the entire backend,
+not exclusively Member 3 contributions.
+
+The D2 rollback experiments were implemented by Member 3.
+The D1 rollback experiments were implemented by Member 2.
+
+CI evidence:
+https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52545452222
+
+TDD evidence:
+[Maintenance and Overdue TDD Evidence](../quality/tdd-evidence-maintenance-overdue.md)
