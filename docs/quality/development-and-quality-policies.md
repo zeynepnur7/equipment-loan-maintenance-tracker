@@ -4,7 +4,7 @@
 **Task:** Task 7 — Development and Quality Policies  
 **Owner:** Fatma Alsaghir — Integration and Quality Lead  
 **Status:** In Progress  
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-31
 
 ## 1. Purpose
 
@@ -95,7 +95,7 @@ The policies cover pull request reviews, continuous integration, code coverage, 
 |---|---|---|
 | DEV-01 | Independent PR approval | Enforced from 2026-12-29; historical exceptions documented |
 | DEV-02 | CI pipeline and required merge checks | Required check enforced; trigger correction passed on PR #67; integration pending |
-| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | PASS (97.24%); expanded scope confirmation pending |
+| DEV-03 | JaCoCo report showing at least 80% core business-logic line coverage | PASS (97.24% original; 95.52% expanded); expanded scope confirmed |
 | DEV-04 | Automated secret scanning and repository data review | Secret scan passed; integration into main and complete data review pending |
 
 ## 5. Update Policy
@@ -136,8 +136,27 @@ Evidence: [Backend CI #163](https://github.com/zeynepnur7/equipment-loan-mainten
 The existing backend workflow performs packaging and deployment only
 after a successful build and test step. At the CI #163 baseline, path filters excluded
 documentation-only changes. Required-check enforcement was
-subsequently confirmed on PR #67. Historical failed-run evidence
-remains pending.
+subsequently confirmed on PR #67.
+
+Historical CI failure and recovery evidence:
+
+- [Backend CI #84](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50307365151):
+  controlled fault injection detected a loan-limit boundary defect.
+  Three of the thirteen targeted local tests failed after injection.
+- [Backend CI #87](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/50308124578):
+  successful CI recovery after restoring the correct implementation.
+- [Backend CI #131](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/51358249626):
+  Maven test compilation failed because of a LoanService constructor
+  mismatch. The build returned exit code 1, report upload executed,
+  and deployment configuration was skipped. The PR #67 reviewer
+  also confirmed that downstream packaging, Docker build, deployment
+  and smoke-test steps were skipped.
+
+Controlled fault-injection evidence is documented in
+`docs/quality/fault-injection-fi-01.md` and traceability evidence E-15.
+
+These historical runs establish CI failure detection and pipeline
+gating, but do not establish retroactive branch protection.
 
 ### DEV-03 - Integrated Coverage Measurement
 
@@ -152,13 +171,37 @@ Source: JaCoCo XML and Maven test reports from Backend CI #163.
 | Overall instruction coverage | 3616 / 3775 | 95.79% |
 | Overall branch coverage | 255 / 280 | 91.07% |
 
-The original seven-class scope is retained for comparison with the
-previous 94.64% measurement.
+The original seven-class scope defined in Section 2 is retained
+for comparison with the previous 94.64% measurement:
 
-The expanded measurement additionally includes EquipmentDeletionService,
-EquipmentRetirementService, WaitingRequest, WaitingRequestService and
-MaintenanceService. Formal confirmation of this expanded scope remains
-pending.
+- Equipment
+- EquipmentStatusTransitions
+- EquipmentService
+- Loan
+- LoanService
+- OverdueService
+- MaintenanceRecord
+
+EquipmentService is already included in the original scope and
+achieved 76/76 covered lines (100%) in Backend CI #163.
+
+The five additional core classes were confirmed by the corresponding
+module reviewers:
+
+| Additional core class | Covered / Total | Line coverage | Confirmed by |
+|---|---:|---:|---|
+| EquipmentDeletionService | 20 / 20 | 100% | Zeynep |
+| EquipmentRetirementService | 23 / 23 | 100% | Zeynep |
+| WaitingRequest | 21 / 21 | 100% | Ali |
+| WaitingRequestService | 29 / 33 | 87.88% | Ali |
+| MaintenanceService | 81 / 93 | 87.10% | Selin |
+
+MaintenanceService qualifies as core business logic because it
+manages maintenance business rules and state transitions.
+
+All five additional classes have been confirmed, completing the
+expanded twelve-class measurement scope. Both the original and
+expanded scopes exceed the required 80% line coverage threshold.
 
 Result: PASS against the 80% core line coverage threshold.
 
@@ -212,9 +255,15 @@ Verified configuration:
 - Force pushes blocked.
 - Branch deletion restricted.
 - Bypass list empty.
+- Require branches to be up to date before merging: not enabled.
 
-Evidence: repository-owner settings screenshot and
-[PR #67](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/67).
+Evidence: repository-owner confirmation, the active ruleset
+screenshot attached to PR #67, and the observed merge restrictions
+in [PR #67](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/pull/67).
+
+The owner confirmed that the Rulesets page was empty before
+activation. The separate pre-activation screenshot remains
+pending attachment.
 
 PR #67 demonstrated both approval enforcement and the required
 backend status check. Initially, the existing backend path filters
@@ -227,6 +276,10 @@ and pull requests targeting main in the proposed workflow.
 Following the correction, revision `12f6600` completed all four
 CI checks successfully. Integration into main remains pending.
 
-Historical review compliance and failed-run evidence remain
-separate verification items. The new ruleset does not establish
-retroactive enforcement before 2026-12-29.
+Historical failed-run evidence is recorded in the DEV-02 section.
+The new ruleset does not establish retroactive enforcement before
+2026-12-29. Independent historical review compliance and a
+post-merge verification of the updated CI workflow remain separate
+verification items.
+
+Related Jira work item: KAN-42 (QA-10).
