@@ -11,19 +11,22 @@ as defined in Section 6.3 of the revised team Kanban plan.
 - Responsible member: Fatma Alsaghir (M4)
 - Initial measurement date: 2026-12-18
 - Persistent JPA re-verification date: 2026-12-19
-- Checkpoint: Week 2
+- Integrated re-verification date: 2026-12-29
+- Checkpoint: Week 3
 
 ## 2. Measurement Summary
 
 | ID | Requirement | Target | Measured Result | Status |
 |---|---|---|---|---|
-| NFR-01 | Loan-creation responsiveness | P95 <= 500 ms | Latest P95: 339.65, 53.82, 45.21 ms | Persistent JPA API-layer measurement passed; deployed HTTP verification pending |
-| NFR-02 | Concurrency integrity | Exactly 1 success, 0 duplicates | 10/10 rounds passed; 200 attempts; 0 duplicates | Reverified with persistent JPA equipment |
-| NFR-03 | Usability | >= 80% task success within 3 minutes | Evaluation procedure prepared | Pending participants and integrated workflows |
-| NFR-04 | Authorization correctness | 100% denied operations rejected, no data changes | 6/6 denied cases rejected | Initial verification passed |
-| NFR-05 | Transaction atomicity | 0 partial states across 20 injected failures | Pending workflow integration | Blocked |
+| NFR-01 | Loan-creation responsiveness | P95 <= 500 ms | CI P95: 75.08, 39.14, 36.13 ms | Passed in MockMvc scope; deployed HTTP verification pending |
+| NFR-02 | Concurrency integrity | Exactly 1 success, 0 duplicates | 10/10 rounds passed; 200 attempts; 0 duplicates | Passed at service and PostgreSQL levels |
+| NFR-03 | Usability | >= 80% task success within 3 minutes | Evaluation procedure prepared; no participant results | Pending participant testing |
+| NFR-04 | Authorization correctness | 100% denied operations rejected, no data changes | 26 denied role-operation checks; 72 related tests passed | Partially verified; full matrix and database-state verification pending |
+| NFR-05 | Transaction atomicity | 0 partial states across 20 injected failures | 0 invalid partial states across 30 injected failures | Passed within controlled fault-injection scope |
 
 ## 3. NFR-04 — Authorization Correctness
+
+Historical measurement. See Section 9 for updated integrated verification.
 
 ### 3.1 Objective
 
@@ -207,6 +210,8 @@ the service and database levels. All ten rounds produced exactly
 one active loan and zero duplicates.
 
 ## 5. NFR-05 — Transaction Atomicity
+
+Historical baseline from 2026-12-18. The blocked status below is superseded by Section 9.
 
 ### 5.1 Objective
 
@@ -601,3 +606,227 @@ NFR-03 usability evaluation remains pending.
 NFR-05 remains unverified. Existing maintenance transaction
 tests do not replace the required 20 controlled failure
 injections for the specified dependent operations.
+
+## 9. Integrated System Re-verification - 2026-12-29
+
+### 9.1 Verification Context
+
+- Branch: `main`
+- Verified commit: `256994f`
+- Backend CI run: #163
+- Environment: GitHub Actions, Java 17 and PostgreSQL 16 service container.
+- Verification command: `mvn --batch-mode clean verify`
+- Integrated dependencies include damaged-return processing, persistent equipment,
+  maintenance lifecycle and overdue tracking.
+
+Previous measurements remain available as historical evidence.
+The results in this section supersede earlier measurement statuses
+for the tested integrated baseline.
+
+### 9.2 NFR-01 - Performance Re-verification
+
+The workload retained 1,000 equipment records, 200 existing
+loans, 20 concurrent simulated borrowers and three repetitions.
+
+| Run | Requests | Average (ms) | P95 (ms) | Maximum (ms) | Target met |
+|---|---:|---:|---:|---:|---|
+| 1 | 20 | 64.04 | 75.08 | 77.31 | Yes |
+| 2 | 20 | 27.23 | 39.14 | 42.95 | Yes |
+| 3 | 20 | 23.54 | 36.13 | 39.15 | Yes |
+
+- Total measured requests: 60.
+- LoanPerformanceIT: 3 passed, 0 failures, 0 errors, 0 skipped.
+- Test class execution time: 1.745 seconds.
+- Worst observed P95: 75.08 ms.
+- Proposed acceptance threshold: P95 <= 500 ms.
+
+Result: PASS within the MockMvc API-layer measurement scope.
+
+The measurement excludes real network transmission and full
+deployed HTTP load testing. The numerical threshold is evaluated
+from recorded measurements rather than enforced as a CI gate.
+
+### 9.3 NFR-02 - Concurrency Integrity Re-verification
+
+| Metric | Required | Observed |
+|---|---:|---:|
+| Concurrent requests per round | 20 | 20 |
+| Repetitions | 10 | 10 |
+| Total attempts | 200 | 200 |
+| Successful requests | 10 | 10 |
+| Rejected competing requests | 190 | 190 |
+| Duplicate active loans | 0 | 0 |
+| Successful rounds | 10 | 10 |
+
+LoanConcurrencyIT passed all 13 tests, including the 10
+NFR-02 repetitions, with zero failures, errors or skips.
+
+The test verifies one successful request, 19 conflicting requests
+and exactly one persisted active loan for the target equipment
+in each repeated round.
+
+The PostgreSQL uniqueness constraint also rejected a duplicate
+active-loan insertion during the test suite.
+
+Result: PASS at the service and PostgreSQL integration levels.
+Simultaneous deployed HTTP requests remain unverified.
+
+### 9.4 NFR-03 - Usability
+
+The evaluation procedure and recording template remain available
+in Section 7.
+
+At least four non-team participants must independently perform
+five tasks each, with a minimum 80% success rate within the
+three-minute time limit per task.
+
+No participant results have been collected.
+
+Result: PENDING participant-based usability evaluation.
+
+### 9.5 NFR-04 - Expanded Authorization Verification
+
+| Module | Denied role-operation checks identified |
+|---|---:|
+| Loans | 8 |
+| Equipment | 8 |
+| Waiting requests | 2 |
+| Maintenance | 6 |
+| Overdue tracking | 2 |
+| Total | 26 |
+
+| Test class | Tests passed |
+|---|---:|
+| LoanAuthorizationMatrixTest | 16 |
+| LoanAuthorizationTest | 3 |
+| EquipmentControllerTest | 27 |
+| WaitingRequestAuthorizationTest | 5 |
+| MaintenanceApiIT | 12 |
+| OverdueApiIT | 9 |
+| Total | 72 |
+
+All six test suites completed with zero failures, errors or skips.
+All 26 identified denied role-operation checks passed.
+
+The loan, equipment and waiting-request controller tests verify
+that denied requests do not invoke the relevant business services.
+
+The maintenance integration tests additionally verify selected
+persisted-state invariants, including the absence of maintenance
+records after denied borrower creation and preservation of
+maintenance status and description after denied manager operations.
+
+The overdue API tests verify that prohibited roles receive HTTP 403.
+
+The 26 checks represent the reviewed role-operation cases,
+not the entire system authorization matrix. Additional security
+tests cover authentication, CSRF and forged identity headers.
+
+Result: PARTIALLY VERIFIED.
+
+Complete authorization-matrix reconciliation and comprehensive
+database-state verification after denied operations remain pending.
+Mocked service-interaction checks are not equivalent to direct
+database-state verification.
+
+### 9.6 NFR-05 - Transaction Atomicity
+
+Controlled failure injection was verified for both D1 / SR-09
+and D2 / SR-11 using real persisted records and Mockito spies
+to trigger exceptions at selected dependent operations.
+
+| Workflow | Injected failure | Repetitions passed | Invalid partial states |
+|---|---|---:|---:|
+| D1 / SR-09 | Equipment update to MAINTENANCE fails | 10 | 0 |
+| D1 / SR-09 | Maintenance record persistence fails | 10 | 0 |
+| D2 / SR-11 | Equipment update to AVAILABLE fails | 10 | 0 |
+| Total | | 30 | 0 |
+
+Tests:
+
+- `DamagedReturnRollbackIT`: 20 passed.
+- `MaintenanceRollbackIT`: 10 passed.
+
+D1 rollback assertions confirm:
+
+- Loan remains ACTIVE.
+- Return date and return condition remain unset.
+- No maintenance record remains for the affected equipment.
+- Equipment remains LOANED.
+
+D2 rollback assertions confirm:
+
+- Maintenance remains IN_PROGRESS.
+- Completion date remains unset.
+- Start date remains recorded.
+- Equipment remains MAINTENANCE.
+
+Observed invalid partial states: 0 of 30 controlled experiments.
+
+Result: PASS within the tested fault-injection scope.
+The 30 experiments exceed the proposed minimum of 20.
+These results do not establish recovery from every possible
+failure mode or infrastructure interruption.
+
+### 9.7 Cross-Module Lifecycle Verification
+
+DamagedReturnMaintenanceIT passed its integrated service-layer
+scenario with zero failures.
+
+The verified sequence includes:
+
+1. Create the original loan.
+2. Confirm a damaged return.
+3. Create the linked maintenance record automatically.
+4. Reject a competing loan while equipment is under maintenance.
+5. Start, update and complete maintenance.
+6. Restore equipment availability.
+7. Permit a second borrower to create a new loan.
+
+The test provides service-layer evidence for the SC-01 / AT-01
+workflow. Separate deployed UI acceptance verification is not claimed.
+
+### 9.8 Full Regression and CI Deployment
+
+| Metric | Result |
+|---|---:|
+| Surefire tests passed | 363 |
+| Failsafe integration tests passed | 121 |
+| Total tests passed | 484 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Maven build duration | 42.643 seconds |
+
+Build result: SUCCESS.
+
+The CI deployment also successfully built the Docker image,
+started the PostgreSQL and backend containers, confirmed
+application health and the existence of all five required
+database tables, passed the deployment smoke tests and cleaned
+up the isolated test environment.
+
+These smoke tests establish deployment readiness within the
+observed CI configuration, not complete functional acceptance.
+
+### 9.9 Evidence
+
+- [Backend CI #163](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52545452222)
+- [Build and Test Backend job](https://github.com/zeynepnur7/equipment-loan-maintenance-tracker/actions/runs/52545452222/job/162573859307)
+- CI test and coverage artifact: `backend-test-and-coverage-reports`
+- Verified revision: `256994f`
+- Integrated maintenance implementation: PR #57.
+- Original persistent JPA re-verification: PR #44.
+
+### 9.10 Remaining Verification
+
+- NFR-01: deployed HTTP performance measurements.
+- NFR-02: simultaneous deployed HTTP concurrency measurements.
+- NFR-03: independent participant usability evaluation.
+- NFR-04: complete authorization matrix and comprehensive
+  database-state verification for denied operations.
+- Final integrated release verification against the selected
+  release revision.
+- Formal review and confirmation of proposed SRS thresholds.
+
+No unexecuted tests or unmeasured results are presented as passed.
