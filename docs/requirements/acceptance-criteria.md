@@ -7,9 +7,9 @@ This document defines testable acceptance criteria for the Equipment Management 
 ### AC-EQ-01: Add Equipment Successfully
 **Related Requirements:** UR-EQ-04, SR-EQ-01, SR-EQ-02, SR-EQ-03, SR-EQ-04, BR-EQ-01
 
-- **Given:** An authorized Laboratory Manager provides all required equipment information (name, category and location).
+- **Given:** An authorized Laboratory Manager provides all required equipment information (equipment ID, name, category and location).
 - **When:** The Laboratory Manager submits the new equipment record.
-- **Then:** The system creates the equipment record with a unique Equipment ID and assigns it the Available status. (ID generation method: pending team decision OD-EQ-01.)
+- **Then:** The system creates the equipment record with a unique Equipment ID and assigns it the Available status. (The Equipment ID is entered by the Laboratory Manager, decision OD-EQ-01.)
 
 ### AC-EQ-02: Reject Duplicate Equipment ID
 **Related Requirements:** SR-EQ-03, SR-EQ-05, BR-EQ-01
@@ -147,11 +147,11 @@ This document defines testable acceptance criteria for the Equipment Management 
 - **When:** The Borrower attempts to add, update, retire, or directly change an equipment status.
 - **Then:** The system rejects the operation and displays an appropriate permission error.
 
-### AC-EQ-17: Reject Invalid Equipment Categories
+### AC-EQ-17: Reject Blank or Too-Long Equipment Categories
 **Related Requirements:** SR-EQ-26, BR-EQ-04
 
 - **Given:** An equipment record is being created or updated.
-- **When:** The selected category is not in the equipment category list approved by the team (list pending approval, OD-EQ-02).
+- **When:** The category is blank or longer than 100 characters (decision OD-EQ-02, change CHG-03).
 - **Then:** The system rejects the operation and displays an appropriate error message.
 
 ## 7. Automatic Status Transitions (D1, D2)
