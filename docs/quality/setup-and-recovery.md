@@ -2,8 +2,9 @@
 
 - **Author:** Fatma Alsaghir
 - **Date:** 2026-12-18
+- **Last updated:** 2026-12-29
 - **Related requirement:** DEV-02
-- **Status:** Initial draft — independent verification pending
+- **Status:** Local verification completed; independent setup and final release verification pending
 ## 1. Purpose
 
 This document provides reproducible setup, startup,
@@ -79,8 +80,10 @@ run for the corresponding source revision.
 For local packaging of an already verified revision:
 
 ```powershell
-mvn -f backend/pom.xml "-DskipTests" package
+mvn -f backend/pom.xml clean package "-DskipTests"
 ```
+
+Always perform clean packaging before building the Docker image because the Dockerfile copies the prebuilt JAR from the target directory. Verify that the packaged JAR is readable and that its SHA-256 checksum matches the JAR inside the Docker image before relying on the image for deployment or rollback.
 
 Skipping tests during packaging does not replace regression
 verification or the CI release gate.
@@ -127,7 +130,7 @@ Execute the existing deployment smoke test:
 Expected result:
 
 - Backend health status is UP.
-- All four required database tables exist.
+- The tables required by the deployed schema exist. For V1-V6, verify all five tables listed in Section 10.
 - Smoke tests pass successfully.
 
 The current smoke test verifies health and database schema
@@ -292,9 +295,10 @@ if ($confirmation -ceq $restoreDb) {
 }
 ```
 
-**Verification status:** Backup and restoration passed within the
-tested V1-V4 schema scope. Recovery verification for the expanded
-schema and temporary database cleanup remain pending.
+**Verification status:** Backup and restoration passed for both
+the historical V1-V4 schema and the expanded V1-V6 schema.
+See Sections 10.1 and 10.2. Temporary recovery database cleanup
+remains pending.
 
 
 ### 10.1 Database Backup and Recovery Experiment Results
@@ -344,6 +348,90 @@ A synthetic equipment record was inserted into the local test database before cr
 - The running Docker image used the local tag; its source commit was not independently verified.
 - This experiment does not verify recovery of populated loan and maintenance records, application rollback, or the latest integrated database schema.
 - Independent setup verification remains pending.
+
+### 10.2 Expanded Database Recovery Verification
+
+- **Execution date:** 2026-12-29
+- **Executed by:** Fatma Alsaghir
+- **Source revision:** `74efc9d`
+- **Environment:** Windows, isolated Docker Compose project, PostgreSQL 16
+- **Docker Engine:** 29.10.2
+- **Docker Compose:** 5.8.1
+- **Backend port:** 18080, bound to 127.0.0.1
+- **Backup format:** PostgreSQL custom-format dump
+- **Backup file:** doc02-verify-20261229-130442.dump
+- **Backup size:** 12724 bytes
+- **Backup SHA-256:** `D0F6F887D304B4592FFA3FB19C3DCE85E2EC00DCCA2365602644222BDCF6DA7B`
+- **Restoration target:** `doc02_restore_20261229_131950`
+
+An isolated Compose project and dedicated PostgreSQL volume were
+used to avoid modifying the existing development environment.
+
+All six Flyway migrations completed successfully. Synthetic
+equipment, loan, maintenance and waiting request records were
+inserted directly through SQL.
+
+The database was exported using pg_dump, copied to the host and
+transferred back into the container. SHA-256 checksum verification
+passed before restoration.
+
+The backup was restored into a separate database using pg_restore
+with exit-on-error and single-transaction options.
+
+| Table | Original rows | Restored rows | Contents match |
+|---|---:|---:|---|
+| equipment | 2 | 2 | PASS |
+| loans | 2 | 2 | PASS |
+| maintenance_records | 1 | 1 | PASS |
+| waiting_requests | 1 | 1 | PASS |
+| flyway_schema_history | 6 | 6 | PASS |
+
+Row counts and deterministic MD5 fingerprints of ordered JSON
+representations of the records were compared across all five
+tables.
+
+Recorded baseline fingerprints:
+
+```text
+equipment|2|80e60a665dcde27526c30e6680c5c75b
+flyway_schema_history|6|79355a76218893e9bbf9c87f7cd0c0ee
+loans|2|6a49220480fa578ebbea4f4fdcf9626f
+maintenance_records|1|a6b31f3252c3bbfb81c54010f37c0167
+waiting_requests|1|d2a257181548ce13610cb151281b54a6
+```
+
+All five tables matched the restored database. The original
+database was not overwritten.
+
+#### Unexpected Shutdown Recovery
+
+Docker Desktop stopped unexpectedly because the host disk ran
+out of available space during the rollback preparation.
+
+After freeing disk space and restarting Docker, the existing
+PostgreSQL and backend containers were started again without
+rebuilding their images or deleting their volumes.
+
+- PostgreSQL health: PASS
+- Application health: HTTP 200, UP
+- Original and restored database fingerprints: PASS
+- Original pre-rollback baseline comparison: PASS
+
+**Overall result: PASS within the tested V1-V6 recovery scope.**
+
+The initial deployment used a pre-existing JAR and returned
+HTTP 401 from the health endpoint. Clean Maven packaging and
+rebuilding the current image resolved this issue. The deployed
+application subsequently returned HTTP 200 and UP.
+
+The schema and deployment files were unchanged between the
+two source revisions used for the rollback rehearsal.
+
+These results apply to synthetic data and local deployment.
+They do not establish business workflow coverage or final
+release acceptance.
+
+The backup and temporary verification database were retained.
 
 ## 11. Application Rollback Procedure
 
@@ -438,17 +526,81 @@ test environment using synthetic data.
 7. Verify database consistency.
 8. Record the observed results and any corrective actions.
 
+### 13.1 Local Rollback Rehearsal Results
+
+- **Execution date:** 2026-12-29
+- **Executed by:** Fatma Alsaghir
+- **Environment:** Isolated Docker Compose environment
+- **Previous source revision:** `baeb739`
+- **Current source revision:** `74efc9d`
+
+The current revision was deployed and backed up before the
+previous revision was packaged and built in a detached Git
+worktree. The two revisions had identical Flyway migration
+files, Compose configuration and Dockerfile.
+
+This was a controlled local rollback, not a production release
+rollback.
+
 | Evidence | Result |
 |---|---|
-| Previous release SHA | Pending |
-| Newer release SHA | Pending |
-| Database backup | Pending |
-| Database restoration verification | Pending |
-| Rollback execution | Pending |
-| Health verification | Pending |
-| Smoke test verification | Pending |
-| Database consistency | Pending |
-| Overall result | Not yet executed |
+| Previous source revision | baeb739 |
+| Current source revision | 74efc9d |
+| Database backup | PASS |
+| Database restoration verification | PASS |
+| Previous image checksum verification | PASS after corrective rebuild |
+| Rollback execution | PASS on retry |
+| Application health after rollback | PASS |
+| PostgreSQL container unchanged | PASS |
+| Database consistency after rollback | PASS |
+| Return to current revision | PASS |
+| Final database consistency | PASS |
+| Standalone repository smoke-test script | Not rerun in this isolated configuration |
+| Overall result | PASS for local rollback and data integrity scope |
+
+#### Image Identity
+
+- Current image: `sha256:c7c23834fda5760e3fe5d4609a4ef9fc7e4c3d50bb46d1d12bca0b3179db0ebc`
+- Verified previous image: `sha256:c187f43fdcbab353ecc633fc3f714f456e73e7ef3ccbb80871f7ecbd37c8c3d1`
+
+#### Observed Timing
+
+| Operation | Duration |
+|---|---:|
+| Successful rollback to previous revision | 9.08 seconds |
+| Successful redeployment of current revision | 8.95 seconds |
+
+The measurements cover container redeployment until the
+application health endpoint reported UP. They exclude
+artifact packaging, troubleshooting and database verification.
+
+#### Failed Attempts and Corrective Actions
+
+1. The initial rollback attempt was interrupted by insufficient
+   host disk space.
+2. After Docker recovered, the previous backend image failed
+   with an invalid or corrupt JAR error.
+3. The Maven JAR was readable, but its SHA-256 checksum differed
+   from the JAR inside the previous Docker image.
+4. The previous image was rebuilt without the Docker build cache
+   under a separate verified tag.
+5. The rebuilt image JAR matched the original Maven JAR checksum.
+6. The rollback retry passed application health, image identity
+   and database integrity verification.
+7. The current revision was redeployed successfully, and the
+   original database fingerprints remained unchanged.
+
+The exact cause of the corrupted image artifact was not
+independently established. No source-code change was required
+to resolve the packaging and deployment issues.
+
+The standalone smoke-test script and complete business
+workflow tests were not executed as part of this rehearsal.
+Health, migration history, image identity and database
+integrity were verified directly.
+
+Final release verification remains subject to remaining
+integration work and regression testing.
 
 ## 14. Independent Setup Verification
 
@@ -487,30 +639,39 @@ missing, unclear or incorrect instructions.
 ## 16. Current Status
 
 The initial setup, backup, recovery and rollback procedures
-are documented and merged into the main branch through PR #47.
+were merged through PR #47. The original experiment from
+2026-12-19 is preserved in Section 10.1.
 
-The deployment infrastructure has previously passed
-CI health and database smoke tests.
+The expanded local verification was executed on 2026-12-29.
+Its results are documented in Sections 10.2 and 13.1.
 
 | Activity | Status |
 |---|---|
 | Setup and quick-start documentation | Completed |
 | Database backup procedure | Completed |
 | Database recovery procedure | Completed |
-| Practical database backup | Passed |
-| Practical database restoration | Passed within tested scope |
-| Original and restored record count comparison | Passed |
-| Flyway migration history verification | Passed |
-| Application health after restoration | Passed |
+| Practical database backup | PASS |
+| Backup checksum verification | PASS |
+| Practical database restoration, V1-V6 | PASS |
+| Populated table record and fingerprint comparison | PASS |
+| Flyway migration history verification, V1-V6 | PASS |
+| Recovery after unexpected Docker shutdown | PASS |
 | Application rollback procedure | Documented |
-| Practical application rollback rehearsal | Pending |
+| Practical application rollback rehearsal | PASS on retry |
+| Post-rollback database integrity | PASS |
+| Current revision redeployment | PASS |
+| Final local database integrity | PASS |
+| Temporary recovery database cleanup | Pending |
 | Independent setup verification | Pending |
+| Final integrated release verification | Pending |
 
-The database backup and recovery experiment was successfully
-executed on 2026-12-19. Detailed results and limitations are
-documented in Section 10.1.
+Local verification was completed against source revision
+74efc9d, with baeb739 used as the rollback target.
 
-Recovery of populated loan and maintenance tables has not
-yet been verified.
+The local packaging commands skipped tests. This does not
+replace the final regression suite or CI release gate.
+
+Independent setup verification and verification of the final
+integrated release remain outstanding.
 
 No unverified experiments are reported as successful.
