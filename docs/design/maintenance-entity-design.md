@@ -254,6 +254,8 @@ Spring service-layer transaction management is proposed for these operations.
 
 Verified against main revision b088788 on 2026-12-30.
 
+The regression tests were executed against revision `256994f` on 2026-12-29. Changes between `256994f` and `b088788` affected documentation only; no application code or database migrations were modified.
+
 The preceding sections preserve the original MT-02 design.
 The final implementation includes the following decisions:
 
